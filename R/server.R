@@ -349,10 +349,12 @@ apsim_run <- function(server, changes = NULL) {
 #' f <- apsim_example("Wheat")
 #' if (!is.na(f) && apsim_available()) {
 #'   srv <- apsim_server(f)
-#'   if (!is_apsim_abstention(srv) && !is_apsim_abstention(apsim_run(srv))) {
-#'     d <- apsim_output(srv, "Report", "Yield")
+#'   if (!is_apsim_abstention(srv)) {
+#'     if (!is_apsim_abstention(apsim_run(srv))) {
+#'       d <- apsim_output(srv, "Report", "Yield")
+#'     }
+#'     close(srv)
 #'   }
-#'   close(srv)
 #' }
 #' }
 #'
