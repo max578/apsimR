@@ -45,6 +45,7 @@ Suggests:
     PESTO (>= 0.6.0),
     rmarkdown,
     testthat (>= 3.0.0)
+Additional_repositories: https://max578.r-universe.dev
 Remotes:
     max578/PESTO
 VignetteBuilder: knitr
