@@ -38,7 +38,7 @@ apsim_manifest <- S7::new_class(
   properties = list(
     inferential_target = S7::class_character,
     method = S7::class_character,
-    params = S7::new_property(S7::class_data.frame, default = data.frame()),
+    params = S7::new_property(S7::class_data.frame, default = quote(data.frame())),
     outputs = S7::new_property(S7::class_any, default = NULL),
     metadata = S7::new_property(S7::class_list, default = list()),
     apsim_version = S7::new_property(S7::class_character, default = NA_character_),
