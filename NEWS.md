@@ -5,6 +5,8 @@
 * `apsim_forward_model()` gains `cores`: with `cores > 1` the realisations run
   in parallel, one forked R process and one `Models` process per run, in row
   order (serial on Windows).
+* `apsim_run()` and `apsim_output()` say that the connection closed when the
+  server has stopped; the message could be "ignoring SIGPIPE signal".
 * The package has a logo.
 * README carries status badges and lists related packages.
 * CI runs lintr (report-only) and test coverage.

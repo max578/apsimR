@@ -35,12 +35,11 @@
   buf
 }
 
+# Length and text go in one write: if the server has gone, the second of two
+# writes raises SIGPIPE, which hides the message .srv_read_n() would give.
 .srv_send_str <- function(con, s) {
   b <- charToRaw(enc2utf8(s))
-  writeBin(length(b), con, size = 4L, endian = "little")
-  if (length(b)) {
-    writeBin(b, con)
-  }
+  writeBin(c(writeBin(length(b), raw(), size = 4L, endian = "little"), b), con)
   flush(con)
 }
 
