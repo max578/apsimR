@@ -2,10 +2,17 @@
 
 ## apsimR (development version)
 
+- Attaching the package prints a message: this is a development release,
+  all exports are experimental, and it is not on CRAN.
 - [`apsim_forward_model()`](https://max578.github.io/apsimR/reference/apsim_forward_model.md)
   gains `cores`: with `cores > 1` the realisations run in parallel, one
   forked R process and one `Models` process per run, in row order
   (serial on Windows).
+- [`apsim_run()`](https://max578.github.io/apsimR/reference/apsim_run.md)
+  and
+  [`apsim_output()`](https://max578.github.io/apsimR/reference/apsim_output.md)
+  say that the connection closed when the server has stopped; the
+  message could be “ignoring SIGPIPE signal”.
 - The package has a logo.
 - README carries status badges and lists related packages.
 - CI runs lintr (report-only) and test coverage.
