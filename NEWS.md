@@ -1,5 +1,7 @@
 # apsimR (development version)
 
+* Attaching the package prints a message: this is a development release, all
+  exports are experimental, and it is not on CRAN.
 * `apsim_forward_model()` gains `cores`: with `cores > 1` the realisations run
   in parallel, one forked R process and one `Models` process per run, in row
   order (serial on Windows).

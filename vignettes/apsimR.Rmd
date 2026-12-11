@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-```{r library}
+```{r library, message = FALSE}
 library(apsimR)
 has_apsim <- apsimR::apsim_available()
 ```
