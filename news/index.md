@@ -16,6 +16,8 @@
 - The package has a logo.
 - README carries status badges and lists related packages.
 - CI runs lintr (report-only) and test coverage.
+- `LICENSE.md` is the plain MIT licence. It still contained the GPL note
+  that 0.3.1 had withdrawn.
 
 ## apsimR 0.3.2
 

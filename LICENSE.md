@@ -20,13 +20,3 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-## Combined-work note
-
-apsimR’s own sources are released under the MIT licence above. apsimR is
-designed to interoperate with the APSIM Next Generation simulator and,
-through its optional `Suggests` dependencies, with the `apsimx` package
-(GPL-3) and the `PESTO` package (GPL (\>= 3)). When apsimR is installed
-and used together with either of those packages, the resulting combined
-work is subject to the terms of the GPL (\>= 3). The MIT grant applies
-to apsimR’s own source files in isolation.
