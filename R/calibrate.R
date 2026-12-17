@@ -181,8 +181,10 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 # Gradient steps of the two passes of the optimiser, as a share of each
 # parameter's range, and the number of decimals of that share that make two
 # settings different. A setting that was run before is not run again: near its
-# end, `optim()` repeats itself.
+# end, `optim()` repeats itself. The second pass ends when a step improves the
+# misfit by less than a ten-thousandth.
 .APSIM_GRADIENT_STEPS <- c(0.01, 0.001)
+.APSIM_LAST_GAIN <- 1e-4
 .APSIM_SHARE_DECIMALS <- 6L
 
 #' Bounded least-squares point estimate via `stats::optim`
@@ -252,7 +254,11 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     }
     stats::optim(pmin(pmax(at, 0), 1), objective, method = "L-BFGS-B",
                  lower = rep(0, npar), upper = rep(1, npar),
-                 control = list(ndeps = rep(step, npar)))
+                 control = c(
+                   list(ndeps = rep(step, npar)),
+                   if (!is.null(op)) {
+                     list(factr = .APSIM_LAST_GAIN / .Machine$double.eps)
+                   }))
   }
   op <- tryCatch(
     Reduce(pass, .APSIM_GRADIENT_STEPS, NULL),
