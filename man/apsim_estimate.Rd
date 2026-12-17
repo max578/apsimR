@@ -2,7 +2,7 @@
 % Please edit documentation in R/estimate.R
 \name{apsim_estimate}
 \alias{apsim_estimate}
-\title{Estimate a mechanism by running APSIM across an input}
+\title{Fit a response curve to simulated output}
 \usage{
 apsim_estimate(
   sim,
@@ -19,8 +19,8 @@ apsim_estimate(
 
 \item{y}{Character name of the outcome column in the report.}
 
-\item{response}{Character mechanism form: \code{"mitscherlich"} (default, a
-saturating dose-response) or \code{"linear"}.}
+\item{response}{Character: \code{"mitscherlich"} (default, a curve that levels off)
+or \code{"linear"}.}
 
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 }
@@ -29,11 +29,9 @@ An \code{apsim_manifest} with \code{inferential_target = "parameters"}, or an
 \code{apsim_abstention}.
 }
 \description{
-Runs the simulator on a copy of \code{sim}, reads the report, and fits a
-reduced-form response of the outcome \code{y} on the input \code{x} (the report must
-already vary \code{x}, for example through a factorial over an N-rate). Returns the
-fitted parameters as a \code{parameters} \code{\link[=apsim_manifest]{apsim_manifest()}}, or an
-\code{\link[=apsim_abstention]{apsim_abstention()}} when the simulator is unavailable.
+Runs the file and fits a curve of the output \code{y} on the input \code{x}. The file must
+vary \code{x} itself, for example as a factorial over nitrogen rates. The default
+curve levels off as \code{x} increases.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

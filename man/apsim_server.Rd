@@ -2,7 +2,7 @@
 % Please edit documentation in R/server.R
 \name{apsim_server}
 \alias{apsim_server}
-\title{Start a persistent APSIM server holding a simulation in memory}
+\title{Start an APSIM server for one simulation file}
 \usage{
 apsim_server(sim, port = NULL, timeout = 30)
 }
@@ -19,18 +19,16 @@ An \code{apsim_server} handle (a classed environment), or an
 \code{apsim_abstention}.
 }
 \description{
-Launches \code{apsim-server} over loopback TCP, holding \code{sim} in memory, and opens a
-connection to it. The returned handle runs the file repeatedly -- optionally
-with modified parameters -- without re-paying APSIM's per-run load cost, which
-is the throughput path for calibration and uncertainty loops. Returns an
-\code{\link[=apsim_abstention]{apsim_abstention()}} when the server executable is unavailable.
+Starts the server that comes with APSIM, which loads the file once and can then
+run it many times, also with changed parameters. The other functions of apsimR do
+not use it. Returns an \code{\link[=apsim_abstention]{apsim_abstention()}} when the server is not found.
 }
 \details{
 Always close the handle with \code{close()} to stop the server process.
 
 The server is part of APSIM. The one shipped with APSIM 2026.5 cannot run the
 usual simulation files; \code{\link[=apsim_run]{apsim_run()}} then returns an abstention that says so.
-\code{\link[=apsim_predict]{apsim_predict()}} and \code{\link[=apsim_forward_model]{apsim_forward_model()}} do not use the server.
+Use \code{\link[=apsim_predict]{apsim_predict()}} or \code{\link[=apsim_forward_model]{apsim_forward_model()}} instead.
 }
 \examples{
 \donttest{

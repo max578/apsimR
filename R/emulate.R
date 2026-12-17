@@ -240,8 +240,8 @@ apsim_emulator <- S7::new_class(
 #' @param n Integer number of design (training) points.
 #' @param design Character design method passed to [apsim_design()]: `"lhs"`
 #'   (default), `"grid"` or `"random"`.
-#' @param backend Character: `"exact"` (default, dependency-free; a
-#'   marginal-likelihood-fitted ARD exact GP) or `"pesto"`.
+#' @param backend Character: `"exact"` (default, a Gaussian process with its own
+#'   length-scale for each input, fitted by maximum likelihood) or `"pesto"`.
 #' @param report Character report-table name, or `NULL` for the first report.
 #' @param max_fail_frac Numeric in `[0, 1]`: the largest share of failed simulator
 #'   runs to accept. With fewer failures the runs are left out, with a warning;
@@ -292,7 +292,10 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   }
   x <- apsim_design(parm_paths, lower, upper, n = n, method = design,
                     seed = seed)
-  obs <- fm(x)
+  obs <- .apsim_or_abstain(fm(x), "apsim_emulate")
+  if (is_apsim_abstention(obs)) {
+    return(obs)
+  }
   col <- target %||% colnames(obs)[[1L]]
   y <- obs[, col]
   keep <- is.finite(y)

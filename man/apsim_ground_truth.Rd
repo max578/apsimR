@@ -24,13 +24,14 @@ apsim_ground_truth(
 \arguments{
 \item{sim}{An \code{apsim_sim} object or a path to an \code{.apsimx} file.}
 
-\item{treatment}{Character APSIM node path of the intervened parameter.}
+\item{treatment}{Character APSIM node path of the value that differs between
+treated and control units.}
 
 \item{control, treated}{Numeric values of \code{treatment} under control (\code{W = 0}) and
 treatment (\code{W = 1}).}
 
 \item{units}{A \code{data.frame} whose columns are APSIM node paths and whose rows
-are the units' contexts (covariates). At least one column.}
+are the units. At least one column.}
 
 \item{output}{A \verb{function(report) -> named numeric} or report column name(s)
 identifying the outcome (see \code{\link[=apsim_forward_model]{apsim_forward_model()}}).}
@@ -63,10 +64,10 @@ An \code{apsim_ground_truth_result}, or an \code{\link[=apsim_abstention]{apsim_
 simulator is unavailable.
 }
 \description{
-Runs each unit under a control and a treatment value of \code{treatment} -- so both
-potential outcomes are known -- then assigns each unit to treatment or control
-and reveals the corresponding outcome, producing a dataset whose true effects
-are recorded. Each unit is one row of \code{units}, whose columns are further APSIM
+Runs every unit twice, with the control and with the treated value of
+\code{treatment}. It then decides which units count as treated (\code{W = 1}) and keeps
+only that outcome (\code{Y}) of each, as in a real study. The true effect of every
+unit is recorded as well. Each unit is one row of \code{units}, whose columns are APSIM
 node paths, such as sowing density; they make the units differ, and one of them
 can drive who is treated. Use the result to test a method of causal inference:
 give it the observed \verb{(covariates, W, Y)} and compare its estimate with the

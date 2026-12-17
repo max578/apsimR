@@ -30,19 +30,17 @@
   data.frame(ymax = co$ymax, rate = co$rate, y0 = co$y0)
 }
 
-#' Estimate a mechanism by running APSIM across an input
+#' Fit a response curve to simulated output
 #'
-#' Runs the simulator on a copy of `sim`, reads the report, and fits a
-#' reduced-form response of the outcome `y` on the input `x` (the report must
-#' already vary `x`, for example through a factorial over an N-rate). Returns the
-#' fitted parameters as a `parameters` [apsim_manifest()], or an
-#' [apsim_abstention()] when the simulator is unavailable.
+#' Runs the file and fits a curve of the output `y` on the input `x`. The file must
+#' vary `x` itself, for example as a factorial over nitrogen rates. The default
+#' curve levels off as `x` increases.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param x Character name of the input column in the report.
 #' @param y Character name of the outcome column in the report.
-#' @param response Character mechanism form: `"mitscherlich"` (default, a
-#'   saturating dose-response) or `"linear"`.
+#' @param response Character: `"mitscherlich"` (default, a curve that levels off)
+#'   or `"linear"`.
 #' @param report Character report-table name, or `NULL` for the first report.
 #'
 #' @returns An `apsim_manifest` with `inferential_target = "parameters"`, or an

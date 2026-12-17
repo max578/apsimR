@@ -15,12 +15,12 @@ scalars (numeric, integer, logical, \code{Date}, character) or a numeric vector
 (passed as a double array). \code{NULL} (default) runs the file unchanged.}
 }
 \value{
-Invisibly \code{TRUE} on success; errors carry the simulator's message.
+Invisibly \code{TRUE}, or an \code{\link[=apsim_abstention]{apsim_abstention()}} with the simulator's message
+when the run failed.
 }
 \description{
 Runs the \code{.apsimx} the server holds, optionally overriding model parameters for
-this run. The file is not reloaded, so an adaptive sweep pays the load cost
-once. Read the results with \code{\link[=apsim_output]{apsim_output()}}.
+this run. The file is not loaded again. Read the results with \code{\link[=apsim_output]{apsim_output()}}.
 }
 \examples{
 \donttest{

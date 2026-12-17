@@ -7,13 +7,12 @@
 # is an `nreal x npar` matrix in exactly the shape an `apsim_forward_model()`
 # closure consumes, so a design feeds straight into a run.
 
-#' Build an experimental design over an APSIM parameter space
+#' Choose the parameter settings to run
 #'
-#' Generates parameter points filling the box `[lower, upper]` for the named
-#' parameters. A Latin-hypercube design (the default) spreads `n` points evenly
-#' through the space -- the standard choice for training an emulator; a grid gives
-#' an exhaustive factorial (`n` becomes points-per-dimension); random gives an
-#' independent uniform sample. The design is reproducible through `seed`.
+#' Returns a matrix of settings between `lower` and `upper`. A Latin hypercube (the
+#' default) covers the range of each parameter evenly with `n` points, and is the
+#' usual choice for an emulator. A grid runs every combination of `n` values per
+#' parameter. Random settings are drawn independently.
 #'
 #' @param parm_paths Character vector of APSIM node paths (the design columns).
 #' @param lower,upper Numeric vectors of box bounds, each aligned to `parm_paths`

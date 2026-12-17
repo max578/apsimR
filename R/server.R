@@ -188,19 +188,17 @@
   27746L
 }
 
-#' Start a persistent APSIM server holding a simulation in memory
+#' Start an APSIM server for one simulation file
 #'
-#' Launches `apsim-server` over loopback TCP, holding `sim` in memory, and opens a
-#' connection to it. The returned handle runs the file repeatedly -- optionally
-#' with modified parameters -- without re-paying APSIM's per-run load cost, which
-#' is the throughput path for calibration and uncertainty loops. Returns an
-#' [apsim_abstention()] when the server executable is unavailable.
+#' Starts the server that comes with APSIM, which loads the file once and can then
+#' run it many times, also with changed parameters. The other functions of apsimR do
+#' not use it. Returns an [apsim_abstention()] when the server is not found.
 #'
 #' Always close the handle with `close()` to stop the server process.
 #'
 #' The server is part of APSIM. The one shipped with APSIM 2026.5 cannot run the
 #' usual simulation files; [apsim_run()] then returns an abstention that says so.
-#' [apsim_predict()] and [apsim_forward_model()] do not use the server.
+#' Use [apsim_predict()] or [apsim_forward_model()] instead.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param port Integer loopback port, or `NULL` (default) to pick a free one.
@@ -305,8 +303,7 @@ apsim_server <- function(sim, port = NULL, timeout = 30) {
 #' Run the server's in-memory simulation, optionally with modified parameters
 #'
 #' Runs the `.apsimx` the server holds, optionally overriding model parameters for
-#' this run. The file is not reloaded, so an adaptive sweep pays the load cost
-#' once. Read the results with [apsim_output()].
+#' this run. The file is not loaded again. Read the results with [apsim_output()].
 #'
 #' @param server An open `apsim_server` handle.
 #' @param changes A named list of parameter overrides: names are APSIM model
@@ -314,7 +311,8 @@ apsim_server <- function(sim, port = NULL, timeout = 30) {
 #'   scalars (numeric, integer, logical, `Date`, character) or a numeric vector
 #'   (passed as a double array). `NULL` (default) runs the file unchanged.
 #'
-#' @returns Invisibly `TRUE` on success; errors carry the simulator's message.
+#' @returns Invisibly `TRUE`, or an [apsim_abstention()] with the simulator's message
+#'   when the run failed.
 #'
 #' @examples
 #' \donttest{

@@ -15,8 +15,8 @@ emulator, compares simulated with observed values, and simulates data with a
 known treatment effect to test methods of causal inference.
 
 Simulator runs sometimes fail. apsimR leaves failed runs out, warns with the
-number and the simulator's message, lists the settings that failed, and stops
-when too many are lost. Every result records the APSIM version that produced it.
+number and the simulator's message, lists the settings that failed, and gives no
+result when too many are lost. Every result records the APSIM version that produced it.
 
 ## Related packages
 
@@ -24,7 +24,7 @@ when too many are lost. Every result records the APSIM version that produced it.
   edits and runs APSIM Next Generation and APSIM Classic simulation files.
 - [sensitivity](https://CRAN.R-project.org/package=sensitivity) screens
   factors and runs global sensitivity analysis on the outputs of any
-  model.
+  model. apsimR uses it.
 - [BayesianTools](https://CRAN.R-project.org/package=BayesianTools)
   provides MCMC and SMC samplers and diagnostics, with a focus on
   calibrating complex system models.

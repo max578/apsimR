@@ -235,3 +235,58 @@ test_that("the ensemble smoother reports its failed runs, and abstains on many",
   expect_true(is_apsim_abstention(ab))
   expect_match(ab$detail, "`max_fail_frac`")
 })
+
+test_that("optim follows a curved valley to its end and reports that it finished", {
+  # a Rosenbrock valley; the output is zero at a = b = 1
+  valley <- function(theta) {
+    cbind(y = theta[[1L]] - 1, z = 10 * (theta[[2L]] - theta[[1L]]^2))
+  }
+  local_analytic_forward_model(valley)
+  m <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = c(-2, -1),
+                       upper = c(2, 3), observed = c(y = 0, z = 0),
+                       output = c("y", "z"), obs_sd = 1, backend = "optim",
+                       max_runs = 400L)
+  expect_lt(m@metadata$objective, 1e-3)
+  expect_identical(m@metadata$convergence, 0L)
+})
+
+test_that("an ensemble returns only the parameter sets that ran", {
+  skip_if_not_installed("PESTO")
+  fm <- function(theta) {
+    out <- cbind(y = 2 * theta[, 1L] + theta[, 2L])
+    out[theta[, 1L] > 0.7, ] <- NA_real_
+    attr(out, "failures") <- rep("too warm", sum(theta[, 1L] > 0.7))
+    out
+  }
+  local_analytic_forward_model(fm)
+  expect_warning(
+    m <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 1,
+                         observed = c(y = 1), output = "y", obs_sd = 0.1,
+                         backend = "ies", n_real = 20L, noptmax = 2L,
+                         max_fail_frac = 0.6, seed = 1L),
+    "First failure: too warm")
+  expect_true(all(m@params$a <= 0.7))
+  expect_true(all(is.finite(m@metadata$obs_ensemble$y)))
+  expect_identical(m@metadata$n_real, nrow(m@params))
+  expect_identical(nrow(m@params) + nrow(m@metadata$failed), 20L)
+  expect_true(all(m@metadata$failed$a > 0.7))
+  expect_equal(m@metadata$posterior_mean, colMeans(m@params))
+  expect_s3_class(as_pesto_manifest(m), "PESTO::pesto_ensemble_manifest")
+})
+
+test_that("an ensemble that PESTO gives up on abstains", {
+  skip_if_not_installed("PESTO")
+  for (cut in c(-1, 0.1)) {
+    local_analytic_forward_model(function(theta) {
+      out <- cbind(y = theta[, 1L] + theta[, 2L])
+      out[theta[, 1L] > cut, ] <- NA_real_
+      out
+    })
+    ab <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 1,
+                          observed = c(y = 1), output = "y", obs_sd = 0.1,
+                          backend = "ies", n_real = 10L, noptmax = 2L,
+                          seed = 1L)
+    expect_true(is_apsim_abstention(ab))
+    expect_identical(ab$reason, "run_failed")
+  }
+})

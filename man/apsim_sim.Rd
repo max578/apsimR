@@ -13,14 +13,13 @@ apsim_sim(file)
 An \code{apsim_sim} S7 object.
 }
 \description{
-Reads an \code{.apsimx} (JSON) file into an S7 object holding the absolute file
-path, the parsed model tree, and the APSIM version that produced it (or \code{NA}).
-The object round-trips: \code{\link[=apsim_write]{apsim_write()}} writes the tree back unchanged.
+Reads an \code{.apsimx} file into an object that holds its path, its model tree and the
+version of the installed APSIM. Needs no simulator.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) {
+f <- apsim_example("Wheat")
+if (!is.na(f)) {
   sim <- apsim_sim(f)
   apsim_simulations(sim)
 }

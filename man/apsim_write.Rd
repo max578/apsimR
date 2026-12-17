@@ -15,13 +15,13 @@ apsim_write(x, path = tempfile(fileext = ".apsimx"))
 Invisibly, the output path.
 }
 \description{
-Writes the file that \code{apsim_sim()} read, unchanged. Needs no simulator. Names of
+Writes a file with the same content as the one read. Needs no simulator. Names of
 other files, such as weather data, are written as they are: when they are
 relative, write to the folder of the original, or APSIM will not find them.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
+f <- apsim_example("Wheat")
+if (!is.na(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
 \dontshow{\}) # examplesIf}
 }

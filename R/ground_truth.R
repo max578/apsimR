@@ -41,10 +41,10 @@ apsim_ground_truth_result <- S7::new_class(
 
 #' Simulate data in which the true treatment effect is known
 #'
-#' Runs each unit under a control and a treatment value of `treatment` -- so both
-#' potential outcomes are known -- then assigns each unit to treatment or control
-#' and reveals the corresponding outcome, producing a dataset whose true effects
-#' are recorded. Each unit is one row of `units`, whose columns are further APSIM
+#' Runs every unit twice, with the control and with the treated value of
+#' `treatment`. It then decides which units count as treated (`W = 1`) and keeps
+#' only that outcome (`Y`) of each, as in a real study. The true effect of every
+#' unit is recorded as well. Each unit is one row of `units`, whose columns are APSIM
 #' node paths, such as sowing density; they make the units differ, and one of them
 #' can drive who is treated. Use the result to test a method of causal inference:
 #' give it the observed `(covariates, W, Y)` and compare its estimate with the
@@ -52,11 +52,12 @@ apsim_ground_truth_result <- S7::new_class(
 #' simulation experiment (OSSE).
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
-#' @param treatment Character APSIM node path of the intervened parameter.
+#' @param treatment Character APSIM node path of the value that differs between
+#'   treated and control units.
 #' @param control,treated Numeric values of `treatment` under control (`W = 0`) and
 #'   treatment (`W = 1`).
 #' @param units A `data.frame` whose columns are APSIM node paths and whose rows
-#'   are the units' contexts (covariates). At least one column.
+#'   are the units. At least one column.
 #' @param output A `function(report) -> named numeric` or report column name(s)
 #'   identifying the outcome (see [apsim_forward_model()]).
 #' @param target Character naming the outcome column when `output` yields several;
@@ -154,7 +155,10 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
   nu <- nrow(covar)
   theta <- rbind(cbind(control, covar), cbind(treated, covar))
   colnames(theta) <- c(treatment, names(units))
-  obs <- fm(theta)
+  obs <- .apsim_or_abstain(fm(theta), "apsim_ground_truth")
+  if (is_apsim_abstention(obs)) {
+    return(obs)
+  }
   col <- target %||% colnames(obs)[[1L]]
   y <- obs[, col]
   y0 <- y[seq_len(nu)]

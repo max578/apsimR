@@ -2,7 +2,7 @@
 % Please edit documentation in R/design.R
 \name{apsim_design}
 \alias{apsim_design}
-\title{Build an experimental design over an APSIM parameter space}
+\title{Choose the parameter settings to run}
 \usage{
 apsim_design(
   parm_paths,
@@ -32,11 +32,10 @@ A numeric matrix with \code{length(parm_paths)} named columns, one row per
 design point.
 }
 \description{
-Generates parameter points filling the box \verb{[lower, upper]} for the named
-parameters. A Latin-hypercube design (the default) spreads \code{n} points evenly
-through the space -- the standard choice for training an emulator; a grid gives
-an exhaustive factorial (\code{n} becomes points-per-dimension); random gives an
-independent uniform sample. The design is reproducible through \code{seed}.
+Returns a matrix of settings between \code{lower} and \code{upper}. A Latin hypercube (the
+default) covers the range of each parameter evenly with \code{n} points, and is the
+usual choice for an emulator. A grid runs every combination of \code{n} values per
+parameter. Random settings are drawn independently.
 }
 \examples{
 d <- apsim_design(c("[Sow].Script.Population", "[Fertilise].Amount"),

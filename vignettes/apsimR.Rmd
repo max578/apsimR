@@ -170,7 +170,8 @@ spreads the points evenly over the ranges you give:
 
 ```{r design}
 d_design <- apsim_design(
-  c("[Sow].Script.Population", "[Fertilise].Amount"),
+  c("[Sow using a variable rule].Script.Population",
+    "[Fertilise at sowing].Script.Amount"),
   lower = c(50, 0), upper = c(200, 200), n = 5L, seed = 1L)
 ```
 
@@ -181,19 +182,20 @@ knitr::kable(
 )
 ```
 
-The examples in the next three sections run APSIM between ten and several hundred
-times. At several seconds a run that is too long for this page, so they are shown
-and not evaluated.
+The calibration, sensitivity, emulation and treatment examples below each need
+between eight and several hundred runs. At several seconds a run that is too long
+for this page, so you see the call and not its result.
 
 ### When runs fail
 
 Some settings make APSIM stop, or leave a run without output. apsimR never fills
 such a run with a made-up value. It leaves the run out, warns with the number of
 failures and the simulator's message, and lists the settings that failed. When
-more than a tenth of the runs are lost, it returns an `apsim_abstention` instead
-of a result; `max_fail_frac` changes that share. Look at the settings that failed
-before you use the rest: failures often sit together in one corner of the ranges,
-and the result then says nothing about that corner.
+more than a tenth of the runs fail, it returns an `apsim_abstention` instead
+of a result; `max_fail_frac` changes that share. (The optimiser described next is
+the exception: it treats a failed run as a very poor fit and goes on.) Look at the
+settings that failed before you use the rest. Failures often sit together in one
+corner of the ranges, and the result then says nothing about that corner.
 
 ### Calibration
 
@@ -207,7 +209,10 @@ your observations, within the ranges you give. There are two ways:
   the estimate is. It uses the iterative ensemble smoother of the PESTO package
   and is the default when PESTO is installed.
 
-Several observations can be fitted together: give a named vector.
+Several observations can be fitted together: give a named vector. The example
+shows the call. With a single yield there is nothing to choose between two sets
+of parameters that both reach it, so a real calibration needs more observations
+than parameters.
 
 ```{r calibrate, eval = FALSE}
 apsim_calibrate(
@@ -221,11 +226,12 @@ apsim_calibrate(
 ### Sensitivity analysis
 
 `apsim_sensitivity()` shows which inputs drive an output. Morris screening, the
-default, ranks them with few runs, `r (p + 1)` for `p` inputs: `mu_star` is the
-size of an input's effect, and a large `sigma` means that the effect changes with
-the other inputs or along the range. The Sobol method needs `n (p + 2)` runs and
-divides the variance of the output among the inputs: `S` is the share of an input
-alone, `T` its share including interactions.
+default, ranks them with few runs: `morris_r` times one more than the number of
+inputs. `mu_star` is the size of an input's effect, and a large `sigma` means that
+the effect changes with the other inputs or along the range. The Sobol method
+needs `sobol_n` times two more than the number of inputs. It divides the variance
+of the output among the inputs: `S` is the share of an input alone, `T` its share
+including interactions.
 
 ```{r sensitivity, eval = FALSE}
 apsim_sensitivity(
@@ -240,9 +246,9 @@ apsim_sensitivity(
 
 One APSIM run takes seconds, and some analyses need thousands. `apsim_emulate()`
 runs APSIM at the points of a design, fits a Gaussian process to the results, and
-then predicts other settings at once, with a standard deviation. It always checks
-itself by leaving out each point in turn and predicting it from the others. The
-default is an exact Gaussian process with the kernel
+then predicts other settings at once, with a standard deviation. It also reports
+how well each point is predicted from the others. The default is an exact Gaussian
+process with the kernel
 
 $$k(x, x') = \sigma_f^2 \exp\!\left(-\tfrac{1}{2}\sum_{j=1}^{p}
   \frac{(x_j - x_j')^2}{\ell_j^2}\right) + \sigma_n^2 \,\mathbb{1}[x = x'],$$
@@ -259,8 +265,7 @@ truth <- function(x) sin(x) + 0.1 * x
 xtr <- matrix(seq(0, 10, length.out = 12), ncol = 1L)
 ytr <- truth(xtr[, 1L])
 
-# A genuine leave-one-out pass: refit the GP on the other 11 points and
-# predict the held-out one, for each point in turn.
+# Leave one out: refit on the other 11 points and predict the one left out.
 loo <- t(vapply(seq_len(nrow(xtr)), function(i) {
   gp <- apsimR:::.apsim_gp_train(xtr[-i, , drop = FALSE], ytr[-i])
   pr <- apsimR:::.apsim_gp_predict(gp, xtr[i, , drop = FALSE])
@@ -357,8 +362,9 @@ plot is never seen. A simulator can run the same plot both ways.
 `apsim_ground_truth()` does this for a set of units that differ, for example in
 sowing density. It then lets chance, or one of the differences between the units,
 decide who is treated, and returns the data a researcher would have seen together
-with the true effect. Use it to test a method of causal inference. Each unit needs
-two runs:
+with the true effect. Use it to test a method of causal inference. In the data, `W`
+is 1 for a treated unit and 0 otherwise, and `Y` is the outcome. Each unit needs
+two runs, so this example has only four units:
 
 ```{r ground-truth, eval = FALSE}
 units <- data.frame(
@@ -372,13 +378,14 @@ gt <- apsim_ground_truth(
   confounder = "[Sow using a variable rule].Script.Population", seed = 1L)
 
 gt                   # prints the true ATE and the (biased) naive difference
-head(gt@observed)    # (covariates, W, Y) -- the input to a causal method
+head(gt@observed)    # covariates, W and Y: what a researcher would have
 gt@truth$ate         # the true average effect
 ```
 
 When a difference between units also decides who is treated, the plain difference
 in means is biased. A method that takes the covariates into account should come
-back to `gt@truth$ate`.
+closer to `gt@truth$ate`. To see that, use many units: four show the call and test
+nothing.
 
 ### Passing results on
 
@@ -415,7 +422,7 @@ verify_manifest(om)$ok
   call and not its result, because of the time they take.
 - The grade of `apsim_validate()` uses the limits of Moriasi et al. (2007), which
   were set for monthly streamflow and not for crop yield. It rests on the
-  Nash-Sutcliffe efficiency alone; read the RMSE and the percent bias with it.
+  Nash-Sutcliffe efficiency alone; read `rsr` and `pbias` with it.
 - The server of APSIM 2026.5 cannot run the usual simulation files, so
   `apsim_server()` and `apsim_run()` are of no use with that version. The other
   functions do not need it.

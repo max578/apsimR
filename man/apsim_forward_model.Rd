@@ -30,11 +30,8 @@ names (reduced by \code{reduce}).}
 
 \item{reduce}{When \code{output} names columns, the \verb{function(numeric) -> numeric(1)} reducing each column (default takes the final value).}
 
-\item{cores}{Number of APSIM runs in flight at once (default \code{1L}, serial).
-With \code{cores > 1} each realisation runs in a forked R process
-(\code{\link[parallel:mclapply]{parallel::mclapply()}}), each driving its own \code{Models} process in its own
-scratch directory; rows of the result keep the order of \code{theta}. Forking is
-unavailable on Windows, where runs stay serial.}
+\item{cores}{Number of APSIM runs at the same time (default \code{1L}). The rows of the
+result keep the order of \code{theta}. On Windows the runs are always one by one.}
 }
 \value{
 A function of one argument \code{theta} (an \verb{nreal x npar} matrix or a
@@ -45,12 +42,12 @@ length-\code{npar} vector) returning an \verb{nreal x nobs} numeric matrix, or a
 Returns a function that runs APSIM for each row of a matrix of parameter values:
 \verb{function(theta) -> obs}, where \code{theta} is an \verb{nreal x npar} numeric matrix
 (one row per parameter realisation, columns aligned to \code{parm_paths}) and \code{obs}
-is an \verb{nreal x nobs} numeric matrix. Each row is one APSIM run with the
-corresponding parameters substituted; failed runs become \code{NA} rows, and the
-result then has an attribute \code{"failures"} with the reason of each. The closure
-is what \code{\link[=apsim_calibrate]{apsim_calibrate()}}, \code{\link[=apsim_sensitivity]{apsim_sensitivity()}} and \code{\link[=apsim_emulate]{apsim_emulate()}} all
-evaluate, and it is directly accepted by \code{PESTO::pesto_ies_callback()} and by
-the \code{sensitivity} package's \code{model} argument.
+is an \verb{nreal x nobs} numeric matrix. Each row is one APSIM run with those
+values; failed runs become \code{NA} rows, and the result then has an attribute
+\code{"failures"} with the reason of each, named by its row. \code{theta} may also be a character matrix,
+for values such as dates. \code{\link[=apsim_calibrate]{apsim_calibrate()}}, \code{\link[=apsim_sensitivity]{apsim_sensitivity()}} and
+\code{\link[=apsim_emulate]{apsim_emulate()}} use this function, and you can give the result to
+\code{PESTO::pesto_ies_callback()}.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

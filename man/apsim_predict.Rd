@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{apsim_predict}
 \alias{apsim_predict}
-\title{Run APSIM forward over a simulation file}
+\title{Run a simulation file and return its report}
 \usage{
 apsim_predict(sim, report = NULL, simulations = NULL, cpu = NULL)
 }
@@ -21,12 +21,8 @@ An \code{apsim_manifest} with \code{inferential_target = "predictions"} carrying
 the simulated report in \code{outputs}, or an \code{apsim_abstention}.
 }
 \description{
-Runs the simulator on a copy of \code{sim} (the source file and its DataStore are
-never touched), reads the requested report from the resulting DataStore, and
-returns it as a \code{predictions} \code{\link[=apsim_manifest]{apsim_manifest()}}. A single \code{Models} invocation
-builds the file once and runs every simulation it contains (including any
-factorial fan-out) across cores. Returns an \code{\link[=apsim_abstention]{apsim_abstention()}} when the
-simulator is unavailable or the run fails.
+Runs all simulations in the file, factorials included, on all cores unless \code{cpu}
+limits them. APSIM works on a copy, so your file does not change.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

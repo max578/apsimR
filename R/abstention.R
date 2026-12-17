@@ -7,9 +7,10 @@
 #' instead of catching an error.
 #'
 #' @param reason Character scalar reason code. One of `"runtime_unavailable"`
-#'   (no `Models` executable or .NET runtime found), `"run_failed"` (the
-#'   simulator was invoked but did not complete), or `"no_output"` (the run
-#'   produced no readable DataStore).
+#'   (APSIM, its .NET runtime or a package that the call needs was not found),
+#'   `"run_failed"` (runs did not complete, or too many of them failed),
+#'   `"no_output"` (the run wrote no output file), or `"feature_unsupported"` (the
+#'   call cannot be answered with what is installed or with this kind of result).
 #' @param detail Character scalar human-readable detail, or `NA`.
 #' @param scope Character scalar naming what was refused (default `"call"`).
 #'

@@ -53,8 +53,9 @@ else \code{optim}), \code{"ies"}, or \code{"optim"}.}
 
 \item{noptmax}{Integer number of ensemble-smoother iterations (\code{ies}).}
 
-\item{inflation}{Numeric RTPS inflation strength in \verb{[0, 1]} for the \code{ies}
-backend (\code{0} disables it); guards against ensemble collapse.}
+\item{inflation}{Numeric in \verb{[0, 1]}: how much of the ensemble's spread the \code{ies}
+backend restores after each iteration, so that it does not shrink to a point
+(\code{0} turns this off).}
 
 \item{max_runs}{Integer: the largest number of simulator runs the \code{optim}
 backend may use. At the limit it stops, warns, and returns the best run so
@@ -64,7 +65,8 @@ uses about \code{n_real * (noptmax + 1)} runs and ignores this limit.}
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 
 \item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of failed simulator
-runs the \code{ies} backend accepts. With fewer it warns; with more it abstains.}
+runs the \code{ies} backend accepts. With fewer it warns, and returns only the
+parameter sets that ran; with more it abstains.}
 
 \item{seed}{Optional integer RNG seed (prior ensemble / reproducibility).}
 }
@@ -75,22 +77,22 @@ An \code{apsim_manifest} with \code{inferential_target = "parameters"} whose
 is unavailable.
 }
 \description{
-Estimates the \code{parm_paths} parameters whose APSIM-simulated observations best
-match \code{observed}, over the box \verb{[lower, upper]}. The \code{ies} backend (default
-when \code{PESTO} is installed) returns a posterior parameter ensemble through an
-iterative ensemble smoother; the \code{optim} backend returns a single bounded
-least-squares point estimate with no extra dependency. Several targets are
-calibrated jointly -- pass a named \code{observed} vector and, optionally, per-target
-\code{obs_sd} or \code{weights}.
+Finds the parameter values, between \code{lower} and \code{upper}, at which APSIM's output
+is closest to the observations. The \code{ies} backend (default when PESTO is
+installed) returns an ensemble of parameter sets, whose spread shows how
+uncertain the estimate is. The \code{optim} backend returns one estimate by least
+squares. Several observations are fitted together: pass a named \code{observed}
+vector and, optionally, \code{obs_sd} or \code{weights} for each.
 }
 \section{How the \code{optim} backend searches}{
 
 It starts at the centre of the box and works on parameters scaled to
-\verb{[0, 1]}, with gradient steps of 1\% of each range. The output of a simulator
-moves in small jumps, and a much smaller step would measure those jumps
-instead of the slope. No setting is run twice. The estimate is the best run. A failed
-run counts as a bad fit, is warned about, and never becomes the estimate; if
-the first run fails, the function abstains. The result's \code{metadata} gives
+\verb{[0, 1]}, first with gradient steps of 1\% of each range and then, from the best
+point, with steps of 0.1\%. The output of a simulator moves in small jumps, and
+much smaller steps would measure those jumps instead of the slope. No setting is run twice. The estimate is the best run.
+A failed run is scored as a very poor fit, so that the search turns away from
+it, and you are warned; \code{max_fail_frac} does not apply. If the first run fails
+there is no result. The result's \code{metadata} gives
 \code{n_runs}, \code{n_failures} and \code{stopped_at_limit}.
 }
 

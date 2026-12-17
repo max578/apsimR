@@ -130,12 +130,12 @@
 #' Returns a function that runs APSIM for each row of a matrix of parameter values:
 #' `function(theta) -> obs`, where `theta` is an `nreal x npar` numeric matrix
 #' (one row per parameter realisation, columns aligned to `parm_paths`) and `obs`
-#' is an `nreal x nobs` numeric matrix. Each row is one APSIM run with the
-#' corresponding parameters substituted; failed runs become `NA` rows, and the
-#' result then has an attribute `"failures"` with the reason of each. The closure
-#' is what [apsim_calibrate()], [apsim_sensitivity()] and [apsim_emulate()] all
-#' evaluate, and it is directly accepted by `PESTO::pesto_ies_callback()` and by
-#' the `sensitivity` package's `model` argument.
+#' is an `nreal x nobs` numeric matrix. Each row is one APSIM run with those
+#' values; failed runs become `NA` rows, and the result then has an attribute
+#' `"failures"` with the reason of each, named by its row. `theta` may also be a character matrix,
+#' for values such as dates. [apsim_calibrate()], [apsim_sensitivity()] and
+#' [apsim_emulate()] use this function, and you can give the result to
+#' `PESTO::pesto_ies_callback()`.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths to vary, for example
@@ -147,11 +147,8 @@
 #' @param checkpoint Character checkpoint name (default `"Current"`).
 #' @param reduce When `output` names columns, the `function(numeric) ->
 #'   numeric(1)` reducing each column (default takes the final value).
-#' @param cores Number of APSIM runs in flight at once (default `1L`, serial).
-#'   With `cores > 1` each realisation runs in a forked R process
-#'   ([parallel::mclapply()]), each driving its own `Models` process in its own
-#'   scratch directory; rows of the result keep the order of `theta`. Forking is
-#'   unavailable on Windows, where runs stay serial.
+#' @param cores Number of APSIM runs at the same time (default `1L`). The rows of the
+#'   result keep the order of `theta`. On Windows the runs are always one by one.
 #'
 #' @returns A function of one argument `theta` (an `nreal x npar` matrix or a
 #'   length-`npar` vector) returning an `nreal x nobs` numeric matrix, or an
@@ -208,11 +205,15 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
       # One fork per run (no prescheduling): run times vary with the season, so
       # a free worker takes the next row. A child that dies or errors returns a
       # `try-error`, which is a failed run like any other.
-      out <- parallel::mclapply(seq_len(nreal), eval_row,
-                                mc.cores = min(cores, nreal),
-                                mc.preschedule = FALSE)
+      out <- suppressWarnings(  # a dead worker is reported with its row
+        parallel::mclapply(seq_len(nreal), eval_row,
+                           mc.cores = min(cores, nreal),
+                           mc.preschedule = FALSE))
       lapply(out, function(r) {
-        if (inherits(r, "try-error")) .apsim_failed_run(trimws(r[[1L]])) else r
+        if (!inherits(r, "try-error")) {
+          return(r)
+        }
+        .apsim_failed_run(conditionMessage(attr(r, "condition")))
       })
     } else {
       lapply(seq_len(nreal), eval_row)
@@ -245,8 +246,8 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 #' Bind a list of per-realisation observation vectors into a matrix
 #'
 #' Failed realisations (`NULL` or `apsim_failed_run`) become rows of `NA`, and
-#' their reasons the attribute `"failures"`. The observation column names are
-#' taken from the first successful realisation.
+#' their reasons the attribute `"failures"`, named by row. The observation column
+#' names are taken from the first successful realisation.
 #'
 #' @param rows A list of named numeric vectors, `apsim_failed_run`s or `NULL`.
 #' @returns An `nreal x nobs` numeric matrix.
@@ -258,9 +259,10 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
   }, logical(1L))
   why <- vapply(rows[failed], function(r) r$detail %||% NA_character_,
                 character(1L))
+  names(why) <- which(failed)
   ok <- rows[!failed]
   if (!length(ok)) {
-    first <- why[!is.na(why)]
+    first <- unname(why[!is.na(why)])
     stop(errorCondition(
       paste0("every APSIM realisation failed; check the parameter paths and ",
              "file.", if (length(first)) paste0(" First failure: ", first[[1L]])),

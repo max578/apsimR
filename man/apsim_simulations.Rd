@@ -13,12 +13,11 @@ apsim_simulations(x)
 A character vector of simulation names (possibly empty).
 }
 \description{
-Walks the model tree and returns the \code{Name} of every \code{Models.Core.Simulation}
-node. Needs no simulator (it reads the parsed JSON).
+Returns the names of the simulations in the file. Needs no simulator.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) apsim_simulations(apsim_sim(f))
+f <- apsim_example("Wheat")
+if (!is.na(f)) apsim_simulations(apsim_sim(f))
 \dontshow{\}) # examplesIf}
 }

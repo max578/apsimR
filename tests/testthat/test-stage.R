@@ -103,3 +103,51 @@ test_that("runs, forward runs and edits all see the weather file", {
   expect_true(file.exists(edited@json$Children[[1L]]$FileName))
   expect_identical(tools::md5sum(file), before)
 })
+
+test_that("names of nodes, types and plain values stay, whatever the spacing", {
+  dir <- tempfile("project ")
+  dir.create(file.path(dir, "met"), recursive = TRUE)
+  for (f in c("obs.csv", "1.5", "Wheat.Grain.Wt",
+              "Models.Core.Simulation, Models")) {
+    writeLines("x", file.path(dir, f))
+  }
+  file <- file.path(dir, "own.apsimx")
+  text <- paste0(
+    '{"$type": "Models.Core.Simulation, Models",\n "Name":\n       "obs.csv",',
+    '"Name2": 1, "Name"\t:\t\t\t\t\t\t"obs.csv", "obs.csv"      : 1,',
+    '"Value": "1.5", "VariableNames": ["Wheat.Grain.Wt"]}')
+  writeLines(text, file)
+  dest <- tempfile(fileext = ".apsimx")
+  expect_true(apsimR:::.apsim_stage(file, dest))
+  expect_identical(readLines(dest), readLines(file))
+})
+
+test_that("names with brackets and names at the end of a file are handled", {
+  file <- weather_project('"met/Dal[1].met"')
+  writeLines("weather", file.path(dirname(file), "met", "Dal[1].met"))
+  expect_true(file.exists(staged_json(file)$Children[[1L]]$FileName))
+  cat('"obs.csv"', file = file)
+  dest <- tempfile(fileext = ".apsimx")
+  expect_true(apsimR:::.apsim_stage(file, dest))
+  expect_true(file.exists(jsonlite::fromJSON(paste0("[", readLines(
+    dest, warn = FALSE), "]"))))
+})
+
+test_that("folders in other alphabets survive a session in the C locale", {
+  skip_on_os("windows")
+  old <- Sys.getlocale("LC_CTYPE")
+  dir <- tempfile("Caf\u00e9 ")
+  skip_if_not(dir.create(file.path(dir, "met"), recursive = TRUE))
+  writeLines("weather", file.path(dir, "met", "Dalby.met"))
+  file <- file.path(dir, "own.apsimx")
+  writeLines('{"FileName": "met/Dalby.met"}', file)
+  dest <- tempfile(fileext = ".apsimx")
+  on.exit(Sys.setlocale("LC_CTYPE", old), add = TRUE)
+  Encoding(file) <- "unknown"
+  Sys.setlocale("LC_CTYPE", "C")
+  expect_true(apsimR:::.apsim_stage(file, dest))
+  Sys.setlocale("LC_CTYPE", old)
+  got <- jsonlite::read_json(dest)$FileName
+  expect_true(file.exists(got))
+  expect_match(got, "Caf\u00e9", fixed = TRUE)
+})

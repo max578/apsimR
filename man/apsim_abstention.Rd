@@ -8,9 +8,10 @@ apsim_abstention(reason, detail = NA_character_, scope = "call")
 }
 \arguments{
 \item{reason}{Character scalar reason code. One of \code{"runtime_unavailable"}
-(no \code{Models} executable or .NET runtime found), \code{"run_failed"} (the
-simulator was invoked but did not complete), or \code{"no_output"} (the run
-produced no readable DataStore).}
+(APSIM, its .NET runtime or a package that the call needs was not found),
+\code{"run_failed"} (runs did not complete, or too many of them failed),
+\code{"no_output"} (the run wrote no output file), or \code{"feature_unsupported"} (the
+call cannot be answered with what is installed or with this kind of result).}
 
 \item{detail}{Character scalar human-readable detail, or \code{NA}.}
 

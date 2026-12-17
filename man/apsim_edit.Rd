@@ -27,9 +27,11 @@ returns an \code{\link[=apsim_abstention]{apsim_abstention()}} when it is absent
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) {
+f <- apsim_example("Wheat")
+\donttest{
+if (!is.na(f)) {
   apsim_edit(apsim_sim(f), c("[Clock].End" = "1991-12-31"))
+}
 }
 \dontshow{\}) # examplesIf}
 }

@@ -35,7 +35,8 @@ identifying the output (see \code{\link[=apsim_forward_model]{apsim_forward_mode
 \item{target}{Character naming the single output column to analyse when
 \code{output} yields several; defaults to the first.}
 
-\item{method}{Character: \code{"morris"} (default), \code{"sobol"}, or \code{"both"}.}
+\item{method}{Character: \code{"morris"} (default), \code{"sobol"} (at least two
+parameters), or \code{"both"}.}
 
 \item{morris_r}{Integer number of Morris elementary-effect repetitions.}
 
@@ -70,8 +71,9 @@ use the \code{sensitivity} package over \code{\link[=apsim_forward_model]{apsim_
 
 A run fails when the simulator stops, or its output is missing or not finite.
 Failed runs are never filled in. A Morris trajectory or a Sobol
-base row that contains one is left out whole, which leaves the other effects
-exact. The result's \code{metadata} counts the failures (\code{n_failures}), lists the
+base row that contains one is left out whole; the others are used as they are.
+When fewer than half of them remain there is no result.
+The result's \code{metadata} counts the failures (\code{n_failures}), lists the
 settings that failed (\code{failed}) and says how many trajectories
 (\code{n_trajectories}) and base rows (\code{n_base}) were used. Failures are seldom
 spread at random: look at the settings before trusting the ranking, because it

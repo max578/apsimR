@@ -31,7 +31,8 @@
 #'   identifying the output (see [apsim_forward_model()]).
 #' @param target Character naming the single output column to analyse when
 #'   `output` yields several; defaults to the first.
-#' @param method Character: `"morris"` (default), `"sobol"`, or `"both"`.
+#' @param method Character: `"morris"` (default), `"sobol"` (at least two
+#'   parameters), or `"both"`.
 #' @param morris_r Integer number of Morris elementary-effect repetitions.
 #' @param morris_levels Integer Morris grid levels.
 #' @param sobol_n Integer base sample size for Sobol (total runs `n * (p + 2)`).
@@ -45,8 +46,9 @@
 #' @section Failed runs:
 #' A run fails when the simulator stops, or its output is missing or not finite.
 #' Failed runs are never filled in. A Morris trajectory or a Sobol
-#' base row that contains one is left out whole, which leaves the other effects
-#' exact. The result's `metadata` counts the failures (`n_failures`), lists the
+#' base row that contains one is left out whole; the others are used as they are.
+#' When fewer than half of them remain there is no result.
+#' The result's `metadata` counts the failures (`n_failures`), lists the
 #' settings that failed (`failed`) and says how many trajectories
 #' (`n_trajectories`) and base rows (`n_base`) were used. Failures are seldom
 #' spread at random: look at the settings before trusting the ranking, because it
@@ -86,6 +88,10 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   if (any(upper <= lower)) {
     stop("`upper` must exceed `lower` elementwise.", call. = FALSE)
   }
+  if (npar < 2L && method != "morris") {
+    stop("the Sobol method needs at least two parameters in `parm_paths`.",
+         call. = FALSE)
+  }
   if (!is.null(seed)) {
     set.seed(as.integer(seed))
   }
@@ -110,12 +116,15 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
     })
   done <- list()
   for (stage in if (method == "both") c("morris", "sobol") else method) {
-    res <- stages[[stage]]()
+    res <- .apsim_or_abstain(stages[[stage]](), "apsim_sensitivity")
+    if (is_apsim_abstention(res)) {
+      return(res)
+    }
     block <- if (stage == "morris") "trajectories" else "base rows"
     if (is.null(res$indices)) {
       return(apsim_abstention(
         "run_failed",
-        sprintf("only %d of %d %s had no failed run; at least two are needed",
+        sprintf("only %d of %d %s had no failed run; at least half are needed",
                 res$used, res$planned, block),
         scope = "apsim_sensitivity"))
     }
@@ -164,6 +173,11 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
        cause = stats::na.omit(attr(y, "failures")))
 }
 
+# Are enough complete blocks left to estimate from?
+.apsim_enough_blocks <- function(found) {
+  found$used >= max(2, found$planned / 2)
+}
+
 # --- Morris ------------------------------------------------------------------
 
 #' Morris elementary-effect screening over the forward model
@@ -181,14 +195,16 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   steps <- length(parm_paths) + 1L
   found <- .apsim_complete_blocks(y, mo$X, rep(seq_len(runs %/% steps),
                                               each = steps))
-  indices <- if (found$used >= 2L) {
+  indices <- if (.apsim_enough_blocks(found)) {
     mo$X <- mo$X[found$keep, , drop = FALSE]
     mo <- sensitivity::tell(mo, as.numeric(y)[found$keep])
+    # with one factor, tell() returns the effects as a row
+    ee <- matrix(as.numeric(mo$ee), ncol = length(parm_paths))
     data.frame(
       parameter = parm_paths,
-      mu = apply(mo$ee, 2L, mean),
-      mu_star = apply(mo$ee, 2L, function(e) mean(abs(e))),
-      sigma = apply(mo$ee, 2L, stats::sd),
+      mu = colMeans(ee),
+      mu_star = colMeans(abs(ee)),
+      sigma = apply(ee, 2L, stats::sd),
       row.names = NULL, check.names = FALSE)
   }
   c(list(indices = indices, runs = runs), found)
@@ -212,7 +228,7 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   y <- model(so$X)
   runs <- nrow(so$X)
   found <- .apsim_complete_blocks(y, so$X, rep(seq_len(n), times = runs %/% n))
-  indices <- if (found$used >= 2L) {
+  indices <- if (.apsim_enough_blocks(found)) {
     base <- found$keep[seq_len(n)]
     so$X1 <- so$X1[base, , drop = FALSE]
     so$X2 <- so$X2[base, , drop = FALSE]

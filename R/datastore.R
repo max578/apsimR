@@ -27,9 +27,7 @@ apsim_reports <- function(db) {
 
 #' Read a report from an APSIM DataStore
 #'
-#' Returns one report table joined to its simulation names and filtered to a
-#' checkpoint. Reading is a single pushed-down SQL JOIN, so only the requested
-#' columns and rows leave SQLite.
+#' Returns one report table, with the name of the simulation on each row.
 #'
 #' @param db Character path to a `.db` DataStore.
 #' @param report Character report-table name, or `NULL` (default) for the first

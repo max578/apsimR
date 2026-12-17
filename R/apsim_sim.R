@@ -12,17 +12,16 @@
 
 #' Read a simulation file (`.apsimx`)
 #'
-#' Reads an `.apsimx` (JSON) file into an S7 object holding the absolute file
-#' path, the parsed model tree, and the APSIM version that produced it (or `NA`).
-#' The object round-trips: [apsim_write()] writes the tree back unchanged.
+#' Reads an `.apsimx` file into an object that holds its path, its model tree and the
+#' version of the installed APSIM. Needs no simulator.
 #'
 #' @param file Character path to an `.apsimx` file.
 #'
 #' @returns An `apsim_sim` S7 object.
 #'
 #' @examplesIf apsimR::apsim_available()
-#' f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-#' if (nzchar(f)) {
+#' f <- apsim_example("Wheat")
+#' if (!is.na(f)) {
 #'   sim <- apsim_sim(f)
 #'   apsim_simulations(sim)
 #' }
@@ -51,14 +50,13 @@ apsim_sim <- S7::new_class(
 
 #' List the simulation names in an `apsim_sim`
 #'
-#' Walks the model tree and returns the `Name` of every `Models.Core.Simulation`
-#' node. Needs no simulator (it reads the parsed JSON).
+#' Returns the names of the simulations in the file. Needs no simulator.
 #'
 #' @param x An `apsim_sim` object.
 #' @returns A character vector of simulation names (possibly empty).
 #' @examplesIf apsimR::apsim_available()
-#' f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-#' if (nzchar(f)) apsim_simulations(apsim_sim(f))
+#' f <- apsim_example("Wheat")
+#' if (!is.na(f)) apsim_simulations(apsim_sim(f))
 #' @export
 apsim_simulations <- function(x) {
   if (!S7::S7_inherits(x, apsim_sim)) {
@@ -85,7 +83,7 @@ apsim_simulations <- function(x) {
 
 #' Write an `apsim_sim` back to an `.apsimx` file
 #'
-#' Writes the file that `apsim_sim()` read, unchanged. Needs no simulator. Names of
+#' Writes a file with the same content as the one read. Needs no simulator. Names of
 #' other files, such as weather data, are written as they are: when they are
 #' relative, write to the folder of the original, or APSIM will not find them.
 #'
@@ -93,8 +91,8 @@ apsim_simulations <- function(x) {
 #' @param path Character output path. Defaults to a new temporary `.apsimx`.
 #' @returns Invisibly, the output path.
 #' @examplesIf apsimR::apsim_available()
-#' f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-#' if (nzchar(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
+#' f <- apsim_example("Wheat")
+#' if (!is.na(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
 #' @export
 apsim_write <- function(x, path = tempfile(fileext = ".apsimx")) {
   if (!S7::S7_inherits(x, apsim_sim)) {
@@ -122,9 +120,11 @@ apsim_write <- function(x, path = tempfile(fileext = ".apsimx")) {
 #' @returns A new `apsim_sim` for the edited file, or an `apsim_abstention`.
 #'
 #' @examplesIf apsimR::apsim_available()
-#' f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-#' if (nzchar(f)) {
+#' f <- apsim_example("Wheat")
+#' \donttest{
+#' if (!is.na(f)) {
 #'   apsim_edit(apsim_sim(f), c("[Clock].End" = "1991-12-31"))
+#' }
 #' }
 #'
 #' @export

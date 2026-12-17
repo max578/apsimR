@@ -225,13 +225,17 @@ apsim_version <- function() {
     })
 }
 
+# Endings of the files that an .apsimx may name.
+.APSIM_DATA_FILES <- c("met", "csv", "txt", "xls", "xlsx", "ini", "prn", "out",
+                       "dat", "db", "json", "apsimx")
+
 #' Copy a simulation file, keeping its references to other files alive
 #'
 #' The simulator runs on a copy in a scratch directory. APSIM looks up a file
 #' named by a relative path (weather, observations, constants) from the directory
 #' of the `.apsimx` file, so in the copy every such name is replaced by the
 #' absolute path of the file it stands for. Only names of files that exist beside
-#' the original are changed; a file without any is copied byte for byte.
+#' the original are changed; everything else stays byte for byte the same.
 #'
 #' @param file Character path to the `.apsimx` file.
 #' @param dest Character path of the copy.
@@ -243,34 +247,37 @@ apsim_version <- function() {
     return(FALSE)
   }
   bytes <- readBin(file, "raw", file.size(file))
-  text <- rawToChar(bytes)
   # Every JSON string, long code blocks included, so that the quotes stay paired.
-  hit <- gregexpr('"(?:[^"\\\\]++|\\\\.)*+"', text, perl = TRUE,
+  hit <- gregexpr('"(?:[^"\\\\]++|\\\\.)*+"', rawToChar(bytes), perl = TRUE,
                   useBytes = TRUE)[[1L]]
-  from <- as.integer(hit)
-  to <- from + attr(hit, "match.length") - 1L
-  short <- from > 0L & to - from > 2L & to - from < 1000L
-  from <- from[short]
-  to <- to[short]
-  if (!length(from)) {
+  if (hit[[1L]] < 1L) {
     return(TRUE)
   }
-  token <- vapply(seq_along(from), function(i) {
-    rawToChar(bytes[from[[i]]:to[[i]]])
-  }, character(1L))
-  known <- unique(token)
-  path <- vapply(known, .apsim_beside, character(1L), dir = dirname(file),
-                 USE.NAMES = FALSE)
-  path <- path[match(token, known)]
-  # A value, not a key, and not the name of a node.
+  from <- as.integer(hit)
+  to <- from + attr(hit, "match.length") - 1L
+  between <- function(i, j) {            # the bytes after string i, up to string j
+    if (j > i) rawToChar(bytes[seq_len(max(j - i - 1L, 0L)) + i]) else ""
+  }
+  n <- length(from)
+  path <- rep(NA_character_, n)
+  for (i in which(to - from > 2L & to - from < 1000L)) {
+    token <- rawToChar(bytes[from[[i]]:to[[i]]])
+    if (!.apsim_may_be_file(token)) {
+      next
+    }
+    ahead <- between(to[[i]], if (i < n) from[[i + 1L]] else length(bytes) + 1L)
+    key <- if (i > 1L && grepl("^\\s*:\\s*$", between(to[[i - 1L]], from[[i]]),
+                               useBytes = TRUE)) {
+      rawToChar(bytes[from[[i - 1L]]:to[[i - 1L]]])
+    } else {
+      ""
+    }
+    if (!grepl("^\\s*:", ahead, useBytes = TRUE) &&
+          !key %in% c("\"Name\"", "\"$type\"")) {
+      path[[i]] <- .apsim_beside(token, dirname(file))
+    }
+  }
   swap <- which(!is.na(path))
-  swap <- swap[vapply(swap, function(i) {
-    ahead <- rawToChar(bytes[seq(to[[i]] + 1L, min(to[[i]] + 4L, length(bytes)))])
-    behind <- rawToChar(bytes[seq(max(from[[i]] - 12L, 1L),
-                                  max(from[[i]] - 1L, 1L))])
-    !grepl("^\\s*:", ahead, useBytes = TRUE) &&
-      !grepl("\"Name\"\\s*:\\s*$", behind, useBytes = TRUE)
-  }, logical(1L))]
   if (!length(swap)) {
     return(TRUE)
   }
@@ -279,8 +286,7 @@ apsim_version <- function() {
   for (k in seq_along(swap)) {
     i <- swap[[k]]
     pieces[[2L * k - 1L]] <- bytes[seq_len(from[[i]] - 1L - done) + done]
-    pieces[[2L * k]] <- charToRaw(enc2utf8(as.character(
-      jsonlite::toJSON(path[[i]], auto_unbox = TRUE))))
+    pieces[[2L * k]] <- charToRaw(path[[i]])
     done <- to[[i]]
   }
   pieces[[length(pieces)]] <- bytes[seq_len(length(bytes) - done) + done]
@@ -288,30 +294,40 @@ apsim_version <- function() {
   TRUE
 }
 
+# Could this JSON string name a file: has it a folder, or a known ending?
+.apsim_may_be_file <- function(token) {
+  grepl("[/\\\\]", token, useBytes = TRUE) ||
+    tolower(sub('.*\\.([A-Za-z]+)"$', "\\1", token, useBytes = TRUE)) %in%
+      .APSIM_DATA_FILES
+}
+
 #' The absolute path of a file that a JSON string names relative to `dir`
 #'
 #' @param token Character: one JSON string with its quotes.
 #' @param dir Character directory of the simulation file.
-#' @returns The absolute path, or `NA_character_` when the string names no file
-#'   in `dir`. A weather file may be named without its `.met` ending.
+#' @returns The absolute path as a JSON string, or `NA_character_` when the string
+#'   names no file in `dir`. A weather file may be named without its `.met` ending.
 #' @noRd
 #' @keywords internal
 .apsim_beside <- function(token, dir) {
-  if (!grepl("[./\\\\]", token, useBytes = TRUE) ||
-      grepl("\\\\[nrt]|[\\[\\]<>|?*]", gsub("\\\\\\\\", "/", token, useBytes = TRUE),
-            perl = TRUE, useBytes = TRUE)) {
-    return(NA_character_)
-  }
+  Encoding(token) <- "UTF-8"
   name <- tryCatch(jsonlite::fromJSON(paste0("[", token, "]")),
                    error = function(e) NA_character_)
-  name <- gsub("\\", "/", name, fixed = TRUE)
-  if (is.na(name) || !nzchar(name) || grepl("^(/|%|[A-Za-z]:)", name)) {
+  name <- gsub("\\", "/", enc2utf8(name), fixed = TRUE)
+  if (is.na(name) || !nzchar(name) || grepl("^(/|%|[A-Za-z]:)", name) ||
+        grepl("[\r\n\t]", name)) {
     return(NA_character_)
   }
-  full <- file.path(normalizePath(dir, winslash = "/"), name)
+  # Bytes, not characters: the session may be unable to show the names.
+  Encoding(name) <- "unknown"
+  full <- paste(normalizePath(dir, winslash = "/"), name, sep = "/")
   found <- (file.exists(full) && !dir.exists(full)) ||
     (grepl("/", name, fixed = TRUE) && file.exists(paste0(full, ".met")))
-  if (found) full else NA_character_
+  if (!found) {
+    return(NA_character_)
+  }
+  Encoding(full) <- "UTF-8"
+  paste0("\"", gsub("([\"\\\\])", "\\\\\\1", full), "\"")
 }
 
 #' Run an `.apsimx` file through the `Models` command line

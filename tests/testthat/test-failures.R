@@ -193,11 +193,86 @@ test_that("failed forward runs are missing rows that carry the reason", {
   fm <- apsim_forward_model(apsimx_fixture(), "N", output = "Yield")
   obs <- fm(matrix(c(50, 150, 80), ncol = 1L))
   expect_identical(unname(obs[, 1L]), c(50, NA, 80))
-  expect_identical(attr(obs, "failures"), "Rate too high")
+  expect_identical(attr(obs, "failures"), c(`2` = "Rate too high"))
   expect_null(attr(fm(matrix(c(50, 80), ncol = 1L)), "failures"))
   expect_error(fm(matrix(150, 1L, 1L)), "Rate too high")
   expect_warning(
     em <- apsim_emulate(apsimx_fixture(), "N", lower = 0, upper = 105,
                         output = "Yield", n = 22L, design = "grid", seed = 1L),
     "First failure: Rate too high")
+})
+
+test_that("one factor gives one row of Morris effects", {
+  local_forward_model(function(theta) cbind(Yield = 2 * as.matrix(theta)[, 1L]))
+  m <- apsim_sensitivity(apsimx_fixture(), "a", lower = 0, upper = 5,
+                         output = "Yield", morris_r = 2L, seed = 1L)
+  expect_identical(nrow(m@params), 1L)
+  expect_equal(m@params$mu_star, 10)
+  expect_equal(m@params$sigma, 0)
+})
+
+test_that("Sobol indices need two factors, and the function says so", {
+  local_forward_model(function(theta) stop("no run is needed to know this"))
+  for (method in c("sobol", "both")) {
+    expect_error(
+      apsim_sensitivity(apsimx_fixture(), "a", lower = 0, upper = 5,
+                        output = "Yield", method = method),
+      "at least two")
+  }
+})
+
+test_that("indices are not computed from less than half of the design", {
+  local_forward_model(failing_rows(linear2, 1:33))
+  ab <- apsim_sensitivity(apsimx_fixture(), c("a", "b"), lower = 0, upper = 5,
+                          output = "Yield", method = "sobol", sobol_n = 60L,
+                          nboot = 0L, max_fail_frac = 1, seed = 1L)
+  expect_true(is_apsim_abstention(ab))
+  expect_match(ab$detail, "only 27 of 60 base rows")
+})
+
+test_that("a design in which every run fails abstains, with the reason", {
+  on.exit(apsim_configure(), add = TRUE)
+  local_fake_simulator(apply = function(cfg, work) {
+    failed_run(" ---> Models.Core.ApsimXException: No such cultivar")
+  })
+  f <- apsimx_fixture()
+  results <- list(
+    apsim_sensitivity(f, c("a", "b"), 0, 1, output = "Yield", morris_r = 2L),
+    apsim_emulate(f, "a", 0, 1, output = "Yield", n = 4L),
+    apsim_ground_truth(f, "T", 0, 1, units = data.frame(x = 1:3),
+                       output = "Yield"),
+    apsim_calibrate(f, "a", 0, 1, observed = c(Yield = 1), output = "Yield",
+                    backend = "optim"))
+  for (ab in results) {
+    expect_true(is_apsim_abstention(ab))
+    expect_identical(ab$reason, "run_failed")
+    expect_match(ab$detail, "No such cultivar")
+  }
+})
+
+test_that("the reasons of failed rows are named by row", {
+  rows <- list(c(y = 1), apsimR:::.apsim_failed_run("late frost"), c(y = 3),
+               NULL)
+  obs <- apsimR:::.apsim_bind_obs(rows)
+  expect_identical(attr(obs, "failures"), c(`2` = "late frost", `4` = NA))
+})
+
+test_that("a worker that dies gives a plain reason and no second warning", {
+  skip_on_os("windows")
+  on.exit(apsim_configure(), add = TRUE)
+  local_fake_simulator(apply = function(cfg, work) {
+    if (grepl("= 2", readLines(cfg)[[1L]])) {
+      stop("not reached")
+    }
+    write_datastore(db_path(work), list(Report = data.frame(Yield = 1)))
+    "Finished"
+  })
+  testthat::local_mocked_bindings(
+    .apsim_failure_detail = function(out) "x",
+    .apsim_fmt_value = function(v) {
+      if (v == 2) stop("worker died") else as.character(v)
+    })
+  fm <- apsim_forward_model(apsimx_fixture(), "a", output = "Yield", cores = 2L)
+  expect_no_warning(obs <- fm(matrix(c(1, 2, 3), ncol = 1L)))
+  expect_identical(attr(obs, "failures"), c(`2` = "worker died"))
 })

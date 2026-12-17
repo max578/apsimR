@@ -66,6 +66,17 @@
   paste(utils::head(cause, 3L), collapse = " | ")
 }
 
+#' Turn the error "every run failed" into an abstention
+#' @param expr A call that evaluates a forward model.
+#' @param scope Character name of the calling verb.
+#' @noRd
+#' @keywords internal
+.apsim_or_abstain <- function(expr, scope) {
+  tryCatch(expr, apsimR_all_runs_failed = function(e) {
+    apsim_abstention("run_failed", conditionMessage(e), scope = scope)
+  })
+}
+
 #' A run that failed, with the reason
 #' @noRd
 #' @keywords internal
