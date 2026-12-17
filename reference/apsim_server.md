@@ -1,12 +1,10 @@
-# Start a persistent APSIM server holding a simulation in memory
+# Start an APSIM server for one simulation file
 
-Launches `apsim-server` over loopback TCP, holding `sim` in memory, and
-opens a connection to it. The returned handle runs the file repeatedly –
-optionally with modified parameters – without re-paying APSIM's per-run
-load cost, which is the throughput path for calibration and uncertainty
-loops. Returns an
+Starts the server that comes with APSIM, which loads the file once and
+can then run it many times, also with changed parameters. The other
+functions of apsimR do not use it. Returns an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
-when the server executable is unavailable.
+when the server is not found.
 
 ## Usage
 
@@ -39,6 +37,15 @@ An `apsim_server` handle (a classed environment), or an
 Always close the handle with
 [`close()`](https://rdrr.io/r/base/connections.html) to stop the server
 process.
+
+The server is part of APSIM. The one shipped with APSIM 2026.5 cannot
+run the usual simulation files;
+[`apsim_run()`](https://max578.github.io/apsimR/reference/apsim_run.md)
+then returns an abstention that says so. Use
+[`apsim_predict()`](https://max578.github.io/apsimR/reference/apsim_predict.md)
+or
+[`apsim_forward_model()`](https://max578.github.io/apsimR/reference/apsim_forward_model.md)
+instead.
 
 ## Examples
 

@@ -21,6 +21,7 @@ apsim_emulate(
   design = c("lhs", "grid", "random"),
   backend = c("exact", "pesto"),
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 ```
@@ -62,12 +63,19 @@ apsim_emulate(
 
 - backend:
 
-  Character: `"exact"` (default, dependency-free; a
-  marginal-likelihood-fitted ARD exact GP) or `"pesto"`.
+  Character: `"exact"` (default, a Gaussian process with its own
+  length-scale for each input, fitted by maximum likelihood) or
+  `"pesto"`.
 
 - report:
 
   Character report-table name, or `NULL` for the first report.
+
+- max_fail_frac:
+
+  Numeric in `[0, 1]`: the largest share of failed simulator runs to
+  accept. With fewer failures the runs are left out, with a warning;
+  with more, the function abstains.
 
 - seed:
 
@@ -78,6 +86,13 @@ apsim_emulate(
 An `apsim_emulator`, or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator (or, for `backend = "pesto"`, PESTO) is unavailable.
+
+## Failed runs
+
+A run fails when the simulator stops, or its output is missing or not
+finite. Failed runs are never filled in. The emulator is fitted to the
+rest, and its `failed` property lists the settings that failed. Do not
+predict near them: the emulator has seen nothing there.
 
 ## Examples
 

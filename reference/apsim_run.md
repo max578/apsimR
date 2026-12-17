@@ -1,8 +1,8 @@
 # Run the server's in-memory simulation, optionally with modified parameters
 
 Runs the `.apsimx` the server holds, optionally overriding model
-parameters for this run. The file is not reloaded, so an adaptive sweep
-pays the load cost once. Read the results with
+parameters for this run. The file is not loaded again. Read the results
+with
 [`apsim_output()`](https://max578.github.io/apsimR/reference/apsim_output.md).
 
 ## Usage
@@ -26,7 +26,9 @@ apsim_run(server, changes = NULL)
 
 ## Value
 
-Invisibly `TRUE` on success; errors carry the simulator's message.
+Invisibly `TRUE`, or an
+[`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
+with the simulator's message when the run failed.
 
 ## Examples
 

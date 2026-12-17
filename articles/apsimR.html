@@ -68,51 +68,70 @@
 <div class="section level2">
 <h2 id="why">Why<a class="anchor" aria-label="anchor" href="#why"></a>
 </h2>
-<p>An agronomist who already has an APSIM Next Generation file open asks
-one question before anything else: can I drive this simulator from R,
-get back a result with enough provenance that a causal or decision tool
-downstream can trust it, and will my analysis still tell me something
-useful, rather than simply fail, on a laptop where APSIM itself is not
-installed? This vignette answers all three parts of that question by
-walking every verb apsimR exposes: reading and running a simulation,
-fitting a reduced-form mechanism to its output, building the shared
-forward-model closure that calibration, sensitivity analysis and
-emulation all reduce to, validating simulated output against
-observations, generating a known-causal-structure dataset to grade a
-causal method against, and handing every result on into the orchestra’s
-shared manifest contract.</p>
+<p>You have an APSIM Next Generation file and want to do more with it
+than run it once: fit it to your observations, find out which settings
+matter, or compare it with what you measured. This vignette shows how to
+do that from R, and what apsimR returns on a computer without APSIM.</p>
 </div>
 <div class="section level2">
 <h2 id="what">What<a class="anchor" aria-label="anchor" href="#what"></a>
 </h2>
-<p><code><a href="../reference/apsim_sim.html">apsim_sim()</a></code> reads an <code>.apsimx</code> file into a
-typed object that round-trips through <code><a href="../reference/apsim_write.html">apsim_write()</a></code>;
-<code><a href="../reference/apsim_available.html">apsim_available()</a></code>, <code><a href="../reference/apsim_version.html">apsim_version()</a></code> and
-<code><a href="../reference/apsim_configure.html">apsim_configure()</a></code> report and control what simulator apsimR
-finds, and every verb that needs the simulator returns a typed
-<code>apsim_abstention</code> (checked with
-<code><a href="../reference/is_apsim_abstention.html">is_apsim_abstention()</a></code>) rather than an error when it is
-absent. <code><a href="../reference/apsim_predict.html">apsim_predict()</a></code> runs the simulator once and returns
-its report as a <code>predictions</code> manifest;
-<code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code> runs it across a varying input and fits an
-interpretable dose-response to the result. Calibration, sensitivity
-analysis and emulation are the same operation seen three ways – vary
-parameters, run the simulator, reduce each run to an observation vector
-– so all three are built over one shared closure,
-<code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code>, fed by parameter points from
-<code><a href="../reference/apsim_design.html">apsim_design()</a></code>: <code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> solves the
-inverse problem (which parameters reproduce observed data),
-<code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> ranks which parameters drive an output,
-and <code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> fits a fast Gaussian-process surrogate
-for one. <code><a href="../reference/apsim_validate.html">apsim_validate()</a></code> scores simulated output against
-observations with typed goodness-of-fit metrics, and
-<code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code> uses the simulator’s ability to reveal
-both potential outcomes of the same unit to manufacture a dataset with a
-known causal answer, for grading a causal method that could never see
-that answer from a real experiment. Every verb returns an
-<code>apsim_manifest</code>; <code><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest()</a></code> and
-<code><a href="../reference/as_pesto_manifest.html">as_pesto_manifest()</a></code> carry that result into the wider
-orchestra.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>To</th>
+<th>Use</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>read, change and write a simulation file</td>
+<td>
+<code><a href="../reference/apsim_sim.html">apsim_sim()</a></code>, <code><a href="../reference/apsim_edit.html">apsim_edit()</a></code>,
+<code><a href="../reference/apsim_write.html">apsim_write()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td>run it</td>
+<td><code><a href="../reference/apsim_predict.html">apsim_predict()</a></code></td>
+</tr>
+<tr class="odd">
+<td>fit a response curve to its output</td>
+<td><code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code></td>
+</tr>
+<tr class="even">
+<td>find the parameters that match observations</td>
+<td><code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code></td>
+</tr>
+<tr class="odd">
+<td>see which parameters matter</td>
+<td><code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code></td>
+</tr>
+<tr class="even">
+<td>replace it by a fast approximation</td>
+<td><code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code></td>
+</tr>
+<tr class="odd">
+<td>compare simulated with observed values</td>
+<td><code><a href="../reference/apsim_validate.html">apsim_validate()</a></code></td>
+</tr>
+<tr class="even">
+<td>simulate data with a known treatment effect</td>
+<td><code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>Calibration, sensitivity analysis, emulation and simulated treatment
+data all do the same thing underneath: they run APSIM for many parameter
+settings and take a few numbers from each run.
+<code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> builds that step, and
+<code><a href="../reference/apsim_design.html">apsim_design()</a></code> chooses the settings. You can use both
+yourself.</p>
+<p>Each analysis returns an object that holds the estimates or the
+simulated values together with the APSIM version, the seed and the
+settings.</p>
 </div>
 <div class="section level2">
 <h2 id="do">Do<a class="anchor" aria-label="anchor" href="#do"></a>
@@ -120,19 +139,17 @@ orchestra.</p>
 <div class="section level3">
 <h3 id="is-the-simulator-available-and-what-happens-when-it-is-not">Is the simulator available, and what happens when it is not?<a class="anchor" aria-label="anchor" href="#is-the-simulator-available-and-what-happens-when-it-is-not"></a>
 </h3>
-<p>apsimR is standalone-functional: it installs and loads with no
-simulator present, and every simulator-dependent verb abstains,
-returning a typed reason, rather than erroring, when APSIM is
-absent.</p>
+<p>apsimR installs and loads without APSIM. These two functions tell you
+what it found:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_available.html">apsim_available</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] FALSE</span></span>
 <span><span class="fu"><a href="../reference/apsim_version.html">apsim_version</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] NA</span></span></code></pre></div>
-<p>When the simulator cannot be found, a verb returns an
-<code>apsim_abstention</code> a caller can branch on. The demonstration
-below deliberately points apsimR at a non-existent <code>Models</code>
-executable to force that path, then reverts to auto-discovery.</p>
+<p>Without APSIM, a function that needs it returns an
+<code>apsim_abstention</code>, an object that gives the reason. Here
+apsimR is pointed at a program that does not exist, to show what you
+would see:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># A minimal simulation file, and a deliberately wrong simulator path.</span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".apsimx"</span><span class="op">)</span></span>
@@ -151,50 +168,39 @@ executable to force that path, then reverts to auto-discovery.</p>
 <div class="section level3">
 <h3 id="reading-a-simulation-file">Reading a simulation file<a class="anchor" aria-label="anchor" href="#reading-a-simulation-file"></a>
 </h3>
-<p>An <code>.apsimx</code> file is a typed tree of model nodes.
-<code><a href="../reference/apsim_sim.html">apsim_sim()</a></code> reads it; the object round-trips through
-<code><a href="../reference/apsim_write.html">apsim_write()</a></code>. Reading needs no simulator run, but the
-object records the installed APSIM version, so this section still
-depends on <code>has_apsim</code>.</p>
-<p>APSIM Next Generation is not available on this build, so the shipped
-Wheat example is not read here; <code><a href="../reference/apsim_sim.html">apsim_sim()</a></code> itself needs no
-simulator run, but the section above shows the abstention every
-simulator-dependent verb falls back to instead.</p>
+<p>An <code>.apsimx</code> file is a tree of model nodes.
+<code><a href="../reference/apsim_sim.html">apsim_sim()</a></code> reads it and <code><a href="../reference/apsim_simulations.html">apsim_simulations()</a></code>
+lists the simulations in it. The wheat example comes with APSIM.</p>
+<p>APSIM was not installed where this page was made, so its wheat
+example is not shown.</p>
 </div>
 <div class="section level3">
 <h3 id="prediction">Prediction<a class="anchor" aria-label="anchor" href="#prediction"></a>
 </h3>
-<p><code><a href="../reference/apsim_predict.html">apsim_predict()</a></code> runs the simulator and returns the
-simulated reports as a <code>predictions</code> manifest – a
-contract-shaped object carrying the outputs plus provenance (the APSIM
-version, an integrity hash).</p>
-<p>APSIM Next Generation is not available on this build, so no
-prediction is run here; <code><a href="../reference/apsim_predict.html">apsim_predict()</a></code> would return the
-same typed abstention demonstrated above.</p>
+<p><code><a href="../reference/apsim_predict.html">apsim_predict()</a></code> runs the file and returns the simulated
+report in <code>outputs</code>. Your file is not changed: APSIM runs on
+a copy, which still finds weather files that yours names by a relative
+path.</p>
+<p>APSIM was not installed where this page was made, so no run is
+shown.</p>
 </div>
 <div class="section level3">
-<h3 id="estimation-fitting-a-reduced-form-mechanism">Estimation: fitting a reduced-form mechanism<a class="anchor" aria-label="anchor" href="#estimation-fitting-a-reduced-form-mechanism"></a>
+<h3 id="fitting-a-response-curve">Fitting a response curve<a class="anchor" aria-label="anchor" href="#fitting-a-response-curve"></a>
 </h3>
-<p><code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code> runs the simulator across an input and
-fits a reduced-form mechanism (a saturating Mitscherlich dose-response
-by default), returning the fitted parameters as a
-<code>parameters</code> manifest – the interpretable summary a causal or
-decision member consumes. The default form is the classical saturating
-N-response curve attributed to Mitscherlich (1909),</p>
+<p><code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code> runs a file whose report varies an
+input, for example the nitrogen rate, and fits a curve to the output.
+The default is a curve that levels off, known in crop nutrition by the
+name of Mitscherlich:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>y</mi><mn>0</mn></msub><mo>+</mo><msub><mi>y</mi><mi mathvariant="normal">max</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>r</mi><mi>x</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">y(x) = y_0 + y_{\max}\left(1 - e^{-r x}\right),</annotation></semantics></math></p>
-<p>with asymptote
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">y_{\max}</annotation></semantics></math>,
-zero-input intercept
+<p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mn>0</mn></msub><annotation encoding="application/x-tex">y_0</annotation></semantics></math>
-and curvature
+is the yield without the input,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">y_{\max}</annotation></semantics></math>
+the most it can add, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
-governing how quickly the response saturates (the Limits section below
-notes how this attribution was checked). <code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code>
-fits this form by nonlinear least squares through the internal helper it
-calls, <code>apsimR:::.apsim_fit_response()</code>, which is what runs
-underneath every <code>apsim_estimate(sim, x, y)</code> call once the
-simulator is available. The demonstration below drives that helper
-directly on a synthetic N-response, so it needs no simulator run:</p>
+how soon the response levels off. The fit is by nonlinear least squares.
+The example below uses made-up yields, so that it needs no simulator; it
+calls the function that <code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code> uses inside.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">n_rate</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">200</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
@@ -204,8 +210,7 @@ directly on a synthetic N-response, so it needs no simulator run:</p>
 <span>                                           response <span class="op">=</span> <span class="st">"mitscherlich"</span><span class="op">)</span></span>
 <span><span class="va">est_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apsim_manifest.html">apsim_manifest</a></span><span class="op">(</span><span class="st">"parameters"</span>, <span class="st">"demo"</span>, params <span class="op">=</span> <span class="va">est_params</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>Mitscherlich parameters fitted to the synthetic N-response
-demonstration.</caption>
+<caption>Response curve fitted to the made-up yields.</caption>
 <thead><tr class="header">
 <th align="right">ymax</th>
 <th align="right">rate</th>
@@ -219,42 +224,38 @@ demonstration.</caption>
 </table>
 </div>
 <div class="section level3">
-<h3 id="the-forward-model-one-machine-for-three-verbs">The forward model: one machine for three verbs<a class="anchor" aria-label="anchor" href="#the-forward-model-one-machine-for-three-verbs"></a>
+<h3 id="running-many-settings">Running many settings<a class="anchor" aria-label="anchor" href="#running-many-settings"></a>
 </h3>
-<p>Calibration, sensitivity analysis and emulation are the same
-operation seen three ways – vary some APSIM parameters, run the
-simulator, reduce each run to a small observation vector.
-<code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> builds that operation once, as a
-closure of the orchestra-standard shape
-<code>function(theta) -&gt; obs</code>: <code>theta</code> is an
-<code>nreal x npar</code> matrix (one row per parameter set),
-<code>obs</code> an <code>nreal x nobs</code> matrix. A single APSIM
-invocation per row applies the edits and runs the file in one
-<code>--apply</code> config; failed runs become <code>NA</code> rows
-rather than aborting the sweep. Building the closure and calling it are
-two different costs – building is free, but calling it runs the
-simulator once per row, so the call below is shown for its shape only
-and is not evaluated in this render (see the note after the design table
-for why).</p>
+<p><code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> returns a function. Give that
+function a matrix with one row per parameter setting, and it runs APSIM
+once per row and returns one row of output for each. A run that fails
+gives a row of <code>NA</code>, and the attribute
+<code>"failures"</code> holds the simulator’s message for each. The call
+below would make three runs, so it is shown and not evaluated.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apsim_forward_model.html">apsim_forward_model</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span>,</span>
 <span>  parm_paths <span class="op">=</span> <span class="st">"[Fertilise at sowing].Script.Amount"</span>,</span>
 <span>  output <span class="op">=</span> <span class="st">"Yield"</span><span class="op">)</span></span>
 <span><span class="fu">fm</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">200</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span> <span class="co"># three nitrogen rates -&gt; three yields</span></span></code></pre></div>
-<p><code><a href="../reference/apsim_design.html">apsim_design()</a></code> builds the parameter points a sweep
-evaluates – a space-filling Latin hypercube by default. It is pure (no
-simulator), so it runs anywhere:</p>
+<p><code><a href="../reference/apsim_design.html">apsim_design()</a></code> chooses the settings. The default is a
+Latin hypercube, which spreads the points evenly over the ranges you
+give:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">d_design</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apsim_design.html">apsim_design</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"[Sow].Script.Population"</span>, <span class="st">"[Fertilise].Amount"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"[Sow using a variable rule].Script.Population"</span>,</span>
+<span>    <span class="st">"[Fertilise at sowing].Script.Amount"</span><span class="op">)</span>,</span>
 <span>  lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50</span>, <span class="fl">0</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">200</span>, <span class="fl">200</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">5L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>A five-point Latin-hypercube design over two
-parameters.</caption>
+<caption>Five settings of two parameters, chosen by a Latin
+hypercube.</caption>
+<colgroup>
+<col width="56%">
+<col width="43%">
+</colgroup>
 <thead><tr class="header">
-<th align="right">[Sow].Script.Population</th>
-<th align="right">[Fertilise].Amount</th>
+<th align="right">[Sow using a variable rule].Script.Population</th>
+<th align="right">[Fertilise at sowing].Script.Amount</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -279,26 +280,46 @@ parameters.</caption>
 </tr>
 </tbody>
 </table>
-<p>The forward-model call above, and the calibration, sensitivity and
-full emulation demonstrations in the next three sections, each invoke
-the simulator many times over: a calibration ensemble alone runs it up
-to several hundred times. Even on a build where APSIM is installed,
-running all of that live inside this vignette would take much longer
-than its render-time budget allows, so those calls are shown for their
-shape only. Each function’s own help page carries a runnable example
-gated on <code><a href="../reference/apsim_available.html">apsim_available()</a></code>.</p>
+<p>The calibration, sensitivity, emulation and treatment examples below
+each need between eight and several hundred runs. At several seconds a
+run that is too long for this page, so you see the call and not its
+result.</p>
+</div>
+<div class="section level3">
+<h3 id="when-runs-fail">When runs fail<a class="anchor" aria-label="anchor" href="#when-runs-fail"></a>
+</h3>
+<p>Some settings make APSIM stop, or leave a run without output. apsimR
+never fills such a run with a made-up value. It leaves the run out,
+warns with the number of failures and the simulator’s message, and lists
+the settings that failed. When more than a tenth of the runs fail, it
+returns an <code>apsim_abstention</code> instead of a result;
+<code>max_fail_frac</code> changes that share. (The optimiser described
+next is the exception: it treats a failed run as a very poor fit and
+goes on.) Look at the settings that failed before you use the rest.
+Failures often sit together in one corner of the ranges, and the result
+then says nothing about that corner.</p>
 </div>
 <div class="section level3">
 <h3 id="calibration">Calibration<a class="anchor" aria-label="anchor" href="#calibration"></a>
 </h3>
-<p><code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> solves the inverse problem: find the
-parameters whose simulated observations best match data, over a box. The
-<code>optim</code> backend returns a bounded least-squares point
-estimate with no extra dependency; the <code>ies</code> backend (default
-when <code>PESTO</code> is installed) returns a posterior parameter
-ensemble through an iterative ensemble smoother, with RTPS inflation
-guarding against ensemble collapse. Several targets calibrate jointly
-through one weighted misfit.</p>
+<p><code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> finds the parameters whose simulated
+output comes closest to your observations, within the ranges you give.
+There are two ways:</p>
+<ul>
+<li>
+<code>backend = "optim"</code> gives one estimate by least squares.
+<code>max_runs</code> limits the number of simulator runs; at the limit
+the function warns and returns the best run so far.</li>
+<li>
+<code>backend = "ies"</code> gives an ensemble of parameter sets
+that shows how uncertain the estimate is. It uses the iterative ensemble
+smoother of the PESTO package and is the default when PESTO is
+installed.</li>
+</ul>
+<p>Several observations can be fitted together: give a named vector. The
+example shows the call. With a single yield there is nothing to choose
+between two sets of parameters that both reach it, so a real calibration
+needs more observations than parameters.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_calibrate.html">apsim_calibrate</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span>,</span>
@@ -310,14 +331,15 @@ through one weighted misfit.</p>
 <div class="section level3">
 <h3 id="sensitivity-analysis">Sensitivity analysis<a class="anchor" aria-label="anchor" href="#sensitivity-analysis"></a>
 </h3>
-<p><code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> asks which inputs drive an output.
-Morris screening (the default) ranks factors by mean absolute elementary
-effect (<code>mu_star</code>) at a cost of <code>r(p + 1)</code> runs
-and flags interaction or non-linearity (<code>sigma</code>); the
-Sobol-Jansen method decomposes the output variance into first-order
-(<code>S</code>) and total (<code>T</code>) indices at a higher cost of
-<code>n(p + 2)</code> runs. Both use the <code>sensitivity</code>
-package over the same forward model.</p>
+<p><code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> shows which inputs drive an output.
+Morris screening, the default, ranks them with few runs:
+<code>morris_r</code> times one more than the number of inputs.
+<code>mu_star</code> is the size of an input’s effect, and a large
+<code>sigma</code> means that the effect changes with the other inputs
+or along the range. The Sobol method needs <code>sobol_n</code> times
+two more than the number of inputs. It divides the variance of the
+output among the inputs: <code>S</code> is the share of an input alone,
+<code>T</code> its share including interactions.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_sensitivity.html">apsim_sensitivity</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span>,</span>
@@ -329,39 +351,31 @@ package over the same forward model.</p>
 <div class="section level3">
 <h3 id="emulation">Emulation<a class="anchor" aria-label="anchor" href="#emulation"></a>
 </h3>
-<p>A single APSIM run costs seconds; a sweep needs thousands.
-<code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> runs the simulator at a space-filling
-design once, fits a Gaussian-process surrogate, then predicts anywhere
-in microseconds with a calibrated uncertainty. Every emulator is
-returned with mandatory leave-one-out diagnostics: a surrogate with no
-measure of its own reliability is worse than none. The default backend
-is a genuine exact GP with an automatic-relevance-determination (ARD)
-squared-exponential kernel,</p>
+<p>One APSIM run takes seconds, and some analyses need thousands.
+<code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> runs APSIM at the points of a design, fits
+a Gaussian process to the results, and then predicts other settings at
+once, with a standard deviation. It also reports how well each point is
+predicted from the others. The default is an exact Gaussian process with
+the kernel</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><msup><mi>x</mi><mo>′</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>p</mi></munderover><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msubsup><mi>x</mi><mi>j</mi><mo>′</mo></msubsup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><msubsup><mi>ℓ</mi><mi>j</mi><mn>2</mn></msubsup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msubsup><mi>σ</mi><mi>n</mi><mn>2</mn></msubsup><mspace width="0.167em"></mspace><mn>𝟙</mn><mo stretchy="false" form="prefix">[</mo><mi>x</mi><mo>=</mo><msup><mi>x</mi><mo>′</mo></msup><mo stretchy="false" form="postfix">]</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">k(x, x') = \sigma_f^2 \exp\!\left(-\tfrac{1}{2}\sum_{j=1}^{p}
   \frac{(x_j - x_j')^2}{\ell_j^2}\right) + \sigma_n^2 \,\mathbb{1}[x = x'],</annotation></semantics></math></p>
-<p>with a per-dimension length-scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℓ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\ell_j</annotation></semantics></math>,
-signal variance
+<p>where each input has its own length-scale
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℓ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\ell_j</annotation></semantics></math>.
+The length-scales, the signal variance
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_f^2</annotation></semantics></math>
-and noise variance
+and the noise variance
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>n</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_n^2</annotation></semantics></math>
-all fitted by maximising the exact log marginal likelihood (Rasmussen
-and Williams, 2006, <em>Gaussian Processes for Machine Learning</em>),
-not fixed by a heuristic. It needs no extra package and is exercised
-directly here (via the internal training/prediction pair
-<code>apsimR:::.apsim_gp_train()</code> /
-<code>apsimR:::.apsim_gp_predict()</code> that
-<code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> itself calls) on a one-dimensional test
-function, with a genuine leave-one-out pass – each point predicted from
-a GP refit on the other eleven – rather than a stand-in smoother:</p>
+are estimated by maximum marginal likelihood (Rasmussen and Williams,
+2006). The example fits a known function of one input, so that it needs
+no simulator; it uses the functions that <code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code>
+calls inside.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">x</span></span>
 <span><span class="va">xtr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, length.out <span class="op">=</span> <span class="fl">12</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">ytr</span> <span class="op">&lt;-</span> <span class="fu">truth</span><span class="op">(</span><span class="va">xtr</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># A genuine leave-one-out pass: refit the GP on the other 11 points and</span></span>
-<span><span class="co"># predict the held-out one, for each point in turn.</span></span>
+<span><span class="co"># Leave one out: refit on the other 11 points and predict the one left out.</span></span>
 <span><span class="va">loo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">xtr</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">gp</span> <span class="op">&lt;-</span> <span class="fu">apsimR</span><span class="fu">:::</span><span class="fu">.apsim_gp_train</span><span class="op">(</span><span class="va">xtr</span><span class="op">[</span><span class="op">-</span><span class="va">i</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, <span class="va">ytr</span><span class="op">[</span><span class="op">-</span><span class="va">i</span><span class="op">]</span><span class="op">)</span></span>
 <span>  <span class="va">pr</span> <span class="op">&lt;-</span> <span class="fu">apsimR</span><span class="fu">:::</span><span class="fu">.apsim_gp_predict</span><span class="op">(</span><span class="va">gp</span>, <span class="va">xtr</span><span class="op">[</span><span class="va">i</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span>
@@ -391,27 +405,17 @@ a GP refit on the other eleven – rather than a stand-in smoother:</p>
 <span>                       <span class="va">loo_rmse</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">covered</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">covered</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="apsimR_files/figure-html/fig-loo-1.png" class="r-plt" alt="Leave-one-out predictions from the exact GP against the true test function, with the fitted 95% interval (shaded) and the GP mean (line). Point colour marks whether the truth fell inside its own held-out interval; the subtitle reports the RMSE and coverage count the caption below also interprets." width="1050"><p class="caption">
-Leave-one-out predictions from the exact GP against the true test
-function, with the fitted 95% interval (shaded) and the GP mean (line).
-Point colour marks whether the truth fell inside its own held-out
-interval; the subtitle reports the RMSE and coverage count the caption
-below also interprets.
+<img src="apsimR_files/figure-html/fig-loo-1.png" class="r-plt" alt="Twelve points of a known function (dots), each predicted from the other eleven by the emulator (line, with its 95% interval shaded). Colour shows whether a point lies inside its interval." width="1050"><p class="caption">
+Twelve points of a known function (dots), each predicted from the other
+eleven by the emulator (line, with its 95% interval shaded). Colour
+shows whether a point lies inside its interval.
 </p>
 </div>
-<p>A single twelve-point draw is far too small to certify calibration
-either way; the reported <code>coverage95</code> from a full
-<code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> run (typically evaluated over dozens of
-held-out points against a design of thirty or more) is the number to
-trust, and it can – and, on at least one independent Branin-function
-check, did – run below its nominal 95%, so read it rather than assume
-the interval is calibrated.</p>
-<p>On the simulator the same idea fits an emulator of yield against
-nitrogen, with <code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code> reporting the leave-one-out
-RMSE, R-squared and 95% coverage, and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> emulating
-new rates. Like the calibration and sensitivity calls above, running
-this against the real simulator costs thirty APSIM invocations, so it is
-shown for its shape only:</p>
+<p>Twelve points are too few to judge the intervals. In your own work,
+read <code>coverage95</code>, the share of left-out points inside their
+95% interval. It can be well below 95%.</p>
+<p>With the simulator, the same takes one call. This one would run APSIM
+thirty times:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">em</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apsim_emulate.html">apsim_emulate</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span>,</span>
@@ -423,21 +427,20 @@ shown for its shape only:</p>
 <div class="section level3">
 <h3 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
 </h3>
-<p><code><a href="../reference/apsim_validate.html">apsim_validate()</a></code> confronts simulated output with
-observations and reports the standard agronomic goodness-of-fit metrics
-– error magnitude (RMSE, MAE), direction (mean error, percent bias) and
-skill relative to the observed mean (Nash-Sutcliffe efficiency,
-Willmott’s index of agreement, RSR) – with a typed verdict against the
-performance bands of Moriasi et al. (2007). It accepts an
-<code><a href="../reference/apsim_predict.html">apsim_predict()</a></code> manifest, a data frame (optionally joined
-to the observations on a key such as date), or plain vectors:</p>
+<p><code><a href="../reference/apsim_validate.html">apsim_validate()</a></code> compares simulated with observed
+values. It reports the size of the error (RMSE, MAE), its direction
+(mean error, percent bias) and the skill compared with the observed mean
+(Nash-Sutcliffe efficiency, Willmott’s index of agreement, RSR), and
+gives a grade. Simulated values can be the result of
+<code><a href="../reference/apsim_predict.html">apsim_predict()</a></code>, a data frame or a vector; <code>by</code>
+joins two data frames, for example by date.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.1</span>, <span class="fl">3.4</span>, <span class="fl">4.0</span>, <span class="fl">5.2</span>, <span class="fl">6.1</span><span class="op">)</span></span>
 <span><span class="va">simulated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">3.6</span>, <span class="fl">3.8</span>, <span class="fl">5.1</span>, <span class="fl">5.9</span><span class="op">)</span></span>
 <span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apsim_validate.html">apsim_validate</a></span><span class="op">(</span><span class="va">simulated</span>, <span class="va">observed</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
-<caption>Goodness-of-fit metrics for the five-point validation
-demonstration (verdict: very good).</caption>
+<caption>Comparison of five simulated with five observed values (grade:
+very good).</caption>
 <thead><tr class="header">
 <th align="right">n</th>
 <th align="right">me</th>
@@ -467,32 +470,25 @@ installed:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_validation_plot.html">apsim_validation_plot</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="apsimR_files/figure-html/validate-plot-1.png" class="r-plt" alt="Simulated against observed values for the five-point demonstration pair, with the 1:1 line of perfect agreement. Points close to the line and on both sides of it (rather than all above or all below) indicate no systematic bias, consistent with the near-zero percent bias reported in the table above." width="1050"><p class="caption">
-Simulated against observed values for the five-point demonstration pair,
-with the 1:1 line of perfect agreement. Points close to the line and on
-both sides of it (rather than all above or all below) indicate no
-systematic bias, consistent with the near-zero percent bias reported in
-the table above.
+<img src="apsimR_files/figure-html/validate-plot-1.png" class="r-plt" alt="Simulated against observed values for the five made-up pairs, with the 1:1 line of perfect agreement." width="1050"><p class="caption">
+Simulated against observed values for the five made-up pairs, with the
+1:1 line of perfect agreement.
 </p>
 </div>
 </div>
 <div class="section level3">
-<h3 id="ground-truth-apsim-as-a-causal-test-bench">Ground truth: APSIM as a causal test-bench<a class="anchor" aria-label="anchor" href="#ground-truth-apsim-as-a-causal-test-bench"></a>
+<h3 id="data-with-a-known-treatment-effect">Data with a known treatment effect<a class="anchor" aria-label="anchor" href="#data-with-a-known-treatment-effect"></a>
 </h3>
-<p>A real experiment never observes both potential outcomes of the same
-unit, so the true causal effect is unknowable and a causal method can
-only be trusted, never scored. A process simulator escapes that: run the
-same unit under control and under treatment and both outcomes are known.
-<code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code> does this across heterogeneous units
-to manufacture an observing-system simulation experiment (OSSE) – a
-dataset of observed <code>(covariates, treatment, outcome)</code> whose
-true individual and average treatment effects are recorded alongside.
-Treatment can be assigned at random, or confounded by a covariate that
-also moves the outcome, so a causal member (such as the orchestra’s
-kernR tools) can be handed the observed data and graded against the
-truth it cannot see. Each unit needs two simulator runs (one per
-potential outcome), so this demonstration is also shown for its shape
-only:</p>
+<p>In an experiment each plot is either treated or not, so the true
+effect on that plot is never seen. A simulator can run the same plot
+both ways. <code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code> does this for a set of
+units that differ, for example in sowing density. It then lets chance,
+or one of the differences between the units, decide who is treated, and
+returns the data a researcher would have seen together with the true
+effect. Use it to test a method of causal inference. In the data,
+<code>W</code> is 1 for a treated unit and 0 otherwise, and
+<code>Y</code> is the outcome. Each unit needs two runs, so this example
+has only four units:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">units</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  `[Sow using a variable rule].Script.Population` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fl">120</span>, <span class="fl">160</span>, <span class="fl">200</span><span class="op">)</span>,</span>
@@ -505,32 +501,21 @@ only:</p>
 <span>  confounder <span class="op">=</span> <span class="st">"[Sow using a variable rule].Script.Population"</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">gt</span>                   <span class="co"># prints the true ATE and the (biased) naive difference</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">gt</span><span class="op">@</span><span class="va">observed</span><span class="op">)</span>    <span class="co"># (covariates, W, Y) -- the input to a causal method</span></span>
-<span><span class="va">gt</span><span class="op">@</span><span class="va">truth</span><span class="op">$</span><span class="va">ate</span>         <span class="co"># the answer key</span></span></code></pre></div>
-<p>Under confounding the naive treatment-minus-control difference is
-biased away from <code>gt@truth$ate</code>; a causal method that
-conditions on the covariates should recover the recorded ATE. That
-recovery is the validation gate for the orchestra’s causal members.</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">gt</span><span class="op">@</span><span class="va">observed</span><span class="op">)</span>    <span class="co"># covariates, W and Y: what a researcher would have</span></span>
+<span><span class="va">gt</span><span class="op">@</span><span class="va">truth</span><span class="op">$</span><span class="va">ate</span>         <span class="co"># the true average effect</span></span></code></pre></div>
+<p>When a difference between units also decides who is treated, the
+plain difference in means is biased. A method that takes the covariates
+into account should come closer to <code>gt@truth$ate</code>. To see
+that, use many units: four show the call and test nothing.</p>
 </div>
 <div class="section level3">
-<h3 id="composing-with-the-orchestra">Composing with the orchestra<a class="anchor" aria-label="anchor" href="#composing-with-the-orchestra"></a>
+<h3 id="passing-results-on">Passing results on<a class="anchor" aria-label="anchor" href="#passing-results-on"></a>
 </h3>
-<p>Every result-returning verb produces an <code>apsim_manifest</code>,
-a versioned, provenance-complete object of its own. Two adapters carry
-it into the wider orchestra.</p>
-<p><code><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest()</a></code> emits the federation’s general
-result contract (<code>orchestra_manifest</code>, contract C2 v2 in
-<code>ORCHESTRA.md</code>) at schema <code>2.0.0-draft</code>, and is
-the route for any apsimR result. A prediction stays a prediction, a
-sensitivity table becomes a statement about parameters, and an emulator
-or a validation becomes a statement about predictions – with the
-original apsimR target preserved in the manifest’s metadata and a
-validation verdict lifted into the contract’s typed <code>summary</code>
-slot. <code><a href="../reference/verify_manifest.html">verify_manifest()</a></code> recomputes the payload hash, so a
-consumer detects a manifest whose payload was modified after emission.
-The hash recipe itself is tested against an independently authored
-sibling implementation (<code>optimix</code>) in the package’s own test
-suite, which this vignette does not repeat.</p>
+<p>apsimR is one of a set of R packages, the Crop Analytics Orchestra,
+that read each other’s results in one format.
+<code><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest()</a></code> converts any apsimR result to it.
+<code><a href="../reference/verify_manifest.html">verify_manifest()</a></code> checks that the contents have not been
+changed since.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">om</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span></span>
 <span><span class="va">om</span></span>
@@ -542,115 +527,74 @@ suite, which this vignette does not repeat.</p>
 <span><span class="co">#&gt;   run_id:   apsimR-8124ba10b764</span></span>
 <span><span class="co">#&gt;   verdict:  very good</span></span>
 <span><span class="co">#&gt;   outputs:  5 rows x 2 cols</span></span>
-<span><span class="co">#&gt;   hash:     sha256:8124ba10b76475f322f9bffeadb3776a15ca0c35f2c2a9db2591a98a3572e63f</span></span></code></pre></div>
-<p><code><a href="../reference/as_pesto_manifest.html">as_pesto_manifest()</a></code> bridges into <code>PESTO</code>’s
-narrower C2 ensemble contract (<code>pesto_ensemble_manifest</code>),
-which carries a parameter ensemble alongside the row-aligned simulated
-observations that ensemble produced. Exactly one apsimR result is an
-object of that kind – the posterior ensemble from
-<code>apsim_calibrate(backend = "ies")</code>, which
-<code>PESTO</code>’s own ensemble smoother produced. Every other result
-abstains with a typed reason naming the requirement it does not meet and
-pointing back at <code><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest()</a></code>, rather than being
-forced into slots it has no basis to fill.</p>
+<span><span class="co">#&gt;   hash:     sha256:8124ba10b76475f322f9bffeadb3776a15ca0c35f2c2a9db2591a98a3572e63f</span></span>
+<span><span class="fu"><a href="../reference/verify_manifest.html">verify_manifest</a></span><span class="op">(</span><span class="va">om</span><span class="op">)</span><span class="op">$</span><span class="va">ok</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p><code><a href="../reference/as_pesto_manifest.html">as_pesto_manifest()</a></code> converts the result of
+<code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> with <code>backend = "ies"</code> for use
+with PESTO’s own functions.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="read">Read<a class="anchor" aria-label="anchor" href="#read"></a>
 </h2>
-<p>APSIM Next Generation is not installed on this build, so every
-simulator-dependent section above took the abstention path instead of a
-real run – the same path the deliberately-broken configuration
-demonstrates directly.</p>
-<p><code><a href="../reference/apsim_available.html">apsim_available()</a></code> reports FALSE on the machine that
-rendered this copy of the vignette, and the deliberately-misconfigured
-call above abstains with reason runtime_unavailable, exactly the reason
-a genuinely APSIM-less build would report from every simulator-dependent
-verb. The fitted Mitscherlich curve on the synthetic N-response
-demonstration recovers an asymptote of 4.26, a curvature of 0.0182 and a
-zero-input intercept of 1.07, against the generating values
-<code>4.2</code>, <code>0.018</code> and <code>1.1</code> used to build
-the synthetic data above – close enough, on this one draw, to show the
-fit recovers the generating mechanism rather than merely interpolating
-it. The Latin hypercube design table spans both parameters’ full ranges
-(population 50 to 200, fertiliser amount 0 to 200) at its five requested
-points, which is what a space-filling design over a box is meant to do
-at even a handful of points.</p>
-<p>On the twelve-point leave-one-out demonstration, every held-out point
-sits close to its own leave-one-out prediction (RMSE 0.007), and the
-shaded 95% interval covers the truth at 12 of 12 points, exactly as the
-figure’s colour split shows.</p>
-<p>The validation demonstration grades a five-point synthetic pair as
-very good (Nash-Sutcliffe efficiency 0.99, RMSE 0.167, percent bias
--1.9), and the figure shows why: the points sit close to the 1:1 line on
-both sides of it rather than uniformly above or below, consistent with a
-percent bias close to zero.</p>
-<p>Lifting that validation result through
-<code><a href="../reference/as_orchestra_manifest.html">as_orchestra_manifest()</a></code> produces a manifest whose integrity
-check passes (<code>verify_manifest(om)$ok</code> is TRUE) and whose
-headline verdict, very good, matches the validation’s own typed grade
-above – the contract’s typed <code>summary</code> slot is not a
-re-derivation, it is the same verdict carried into a shape every other
-orchestra member can read without knowing apsimR’s own vocabulary.</p>
-<p>Taken together, the answer to the opening question is yes on all
-three counts: apsimR drives APSIM from R, returns results with enough
-provenance (a hashed, versioned manifest) for a downstream member to
-trust, and, on a build without the simulator, every one of those same
-verbs abstains with a typed reason rather than failing outright, as the
-abstention demonstration above shows directly.</p>
+<ul>
+<li>The response curve fitted to made-up yields has <code>ymax</code>
+4.26, <code>rate</code> 0.0182 and <code>y0</code> 1.07. The yields were
+made with 4.2, 0.018 and 1.1.</li>
+<li>Left out in turn, the twelve points of the emulator example are
+predicted with an error (RMSE) of 0.007, and 12 of 12 lie inside their
+95% interval.</li>
+<li>The five simulated values of the validation example are graded very
+good: Nash-Sutcliffe efficiency 0.99, RMSE 0.167, percent bias -1.9. In
+the figure the points lie close to the 1:1 line, on both sides of
+it.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
-<p>This vignette runs one real simulator call, if APSIM is installed,
-and otherwise demonstrates the abstention path a real run would fall
-back on; the calibration, sensitivity, full emulation and ground-truth
-sections show only the shape of a call whose simulator cost (from dozens
-to several hundred APSIM invocations) does not fit this vignette’s
-render-time budget, even on a build where the simulator is present –
-each function’s own help page carries a runnable, simulator-gated
-example instead. The twelve-point leave-one-out demonstration is a small
-synthetic illustration, not a calibration certificate: coverage measured
-on twelve points is not a meaningful diagnostic on its own, and the text
-above says so explicitly before quoting a number from it. The Moriasi et
-al. (2007) verdict bands were derived for monthly watershed and
-streamflow simulation, not paddock-scale crop yield, and the typed grade
-in <code>metadata$verdict</code> reads Nash-Sutcliffe efficiency alone;
-the RMSE and percent bias reported in the same table are worth reading
-alongside it rather than trusting the single label. The Mitscherlich
-(1909) attribution for the saturating dose-response form, and the
-Rasmussen and Williams (2006) attribution for the exact-GP formulation,
-are both cited from the literature record; neither citation was checked
-against its original source in this pass, so the historical attribution
-should be read as indicative rather than bibliographically confirmed.
-The ground-truth demonstration illustrates the mechanism – a confounded
-assignment biases a naive comparison away from the recorded average
-treatment effect – without itself running; grading a causal method
-against apsimR’s OSSE output, the validation gate the Do section
-describes, is not exercised here. The exact-GP backend’s anisotropic fit
-has been checked elsewhere against a reference implementation
-(DiceKriging), a comparison this vignette does not repeat.</p>
+<ul>
+<li>The calibration, sensitivity, emulation and treatment-effect
+examples show the call and not its result, because of the time they
+take.</li>
+<li>The grade of <code><a href="../reference/apsim_validate.html">apsim_validate()</a></code> uses the limits of
+Moriasi et al. (2007), which were set for monthly streamflow and not for
+crop yield. It rests on the Nash-Sutcliffe efficiency alone; read
+<code>rsr</code> and <code>pbias</code> with it.</li>
+<li>The server of APSIM 2026.5 cannot run the usual simulation files, so
+<code><a href="../reference/apsim_server.html">apsim_server()</a></code> and <code><a href="../reference/apsim_run.html">apsim_run()</a></code> are of no use
+with that version. The other functions do not need it.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="what-to-read-next">What to read next<a class="anchor" aria-label="anchor" href="#what-to-read-next"></a>
 </h2>
-<p>The package’s function reference lists every verb this vignette does
-not have room to run for real, each documented with its own runnable,
-simulator-gated example. <em>Getting Started with PESTO</em> introduces
-the iterative ensemble smoother that
-<code>apsim_calibrate(backend = "ies")</code> delegates to. <em>Getting
-started with decideR</em> walks the decision layer that reads the
-<code>orchestra_manifest</code> this vignette’s final section
-builds.</p>
+<ul>
+<li>The help page of each function has an example that runs when APSIM
+is installed.</li>
+<li>
+<em>Getting Started with PESTO</em> explains the ensemble smoother
+behind <code>apsim_calibrate(backend = "ies")</code>.</li>
+<li>
+<em>Getting started with decideR</em> takes a result in the common
+format to a decision.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<p>Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Bingner, R. L.,
+Harmel, R. D., &amp; Veith, T. L. (2007). Model evaluation guidelines
+for systematic quantification of accuracy in watershed simulations.
+<em>Transactions of the ASABE</em>, 50(3), 885-900. <a href="https://doi.org/10.13031/2013.23153" class="external-link uri">https://doi.org/10.13031/2013.23153</a></p>
+<p>Rasmussen, C. E., &amp; Williams, C. K. I. (2006). <em>Gaussian
+processes for machine learning</em>. MIT Press. <a href="https://doi.org/10.7551/mitpress/3206.001.0001" class="external-link uri">https://doi.org/10.7551/mitpress/3206.001.0001</a></p>
 </div>
 <div class="section level2">
 <h2 id="reproduce">Reproduce<a class="anchor" aria-label="anchor" href="#reproduce"></a>
 </h2>
-<p>Seed <code>1</code> for the synthetic N-response, the Latin-hypercube
-design, the leave-one-out demonstration and the
-calibration/sensitivity/emulation call shapes shown above. Package
-versions and the APSIM version this copy was rendered against
-follow.</p>
+<p>All random examples use seed 1.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_version.html">apsim_version</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] NA</span></span>

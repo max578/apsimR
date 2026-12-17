@@ -6,7 +6,8 @@ the factors by mean absolute elementary effect (`mu_star`) and flags
 interaction / non-linearity (`sigma`) cheaply; the Sobol-Jansen method
 decomposes the output variance into first-order (`S`) and total (`T`)
 indices at a higher run cost. The two stages use the `sensitivity`
-package over the same forward model as the other verbs.
+package over
+[`apsim_forward_model()`](https://max578.github.io/apsimR/reference/apsim_forward_model.md).
 
 ## Usage
 
@@ -24,6 +25,7 @@ apsim_sensitivity(
   sobol_n = 100L,
   nboot = 100L,
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 ```
@@ -55,7 +57,8 @@ apsim_sensitivity(
 
 - method:
 
-  Character: `"morris"` (default), `"sobol"`, or `"both"`.
+  Character: `"morris"` (default), `"sobol"` (at least two parameters),
+  or `"both"`.
 
 - morris_r:
 
@@ -77,6 +80,12 @@ apsim_sensitivity(
 
   Character report-table name, or `NULL` for the first report.
 
+- max_fail_frac:
+
+  Numeric in `[0, 1]`: the largest share of failed simulator runs to
+  accept. With fewer failures the runs are left out, with a warning;
+  with more, the function abstains.
+
 - seed:
 
   Optional integer RNG seed.
@@ -87,6 +96,19 @@ An `apsim_manifest` with `inferential_target = "sensitivity"` whose
 `params` holds one row per factor with the requested indices, or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator is unavailable.
+
+## Failed runs
+
+A run fails when the simulator stops, or its output is missing or not
+finite. Failed runs are never filled in. A Morris trajectory or a Sobol
+base row that contains one is left out whole; the others are used as
+they are. When fewer than half of them remain there is no result. The
+result's `metadata` counts the failures (`n_failures`), lists the
+settings that failed (`failed`) and says how many trajectories
+(`n_trajectories`) and base rows (`n_base`) were used. Failures are
+seldom spread at random: look at the settings before trusting the
+ranking, because it then describes only the part of the box where the
+simulator runs.
 
 ## Examples
 

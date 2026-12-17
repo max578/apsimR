@@ -1,13 +1,9 @@
-# A typed home for a headline verdict
+# Summary of a result in one word and a few numbers
 
-A non-ensemble inference – a validation verdict, a decision – has no
-meaningful values for the ensemble payload slots and should not ride in
-`params` as a one-row pseudo-parameter table. The contract's optional
-`summary` slot carries the headline label, whether the emitter
-abstained, and the key metrics. It is integrity-hashed with the rest of
-the payload, so a tampered verdict is detected. The class and field
-names match the reference contract's `manifest_summary()` exactly, so a
-consumer reads an apsimR verdict with no special casing.
+Some results, such as a validation grade, are a verdict and not a table
+of estimates. This builds the `summary` part of an `orchestra_manifest`
+for them: the verdict, whether one was given at all, and the numbers
+behind it.
 
 ## Usage
 
@@ -24,11 +20,11 @@ manifest_summary(
 
 - headline:
 
-  Character scalar: the verdict itself, for example `"good"`.
+  Character scalar: the verdict, for example `"good"`.
 
 - abstained:
 
-  Logical scalar: did the emitter decline to stand behind the result?
+  Logical scalar: was no verdict given?
 
 - metrics:
 

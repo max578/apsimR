@@ -1,14 +1,8 @@
-# Run APSIM forward over a simulation file
+# Run a simulation file and return its report
 
-Runs the simulator on a copy of `sim` (the source file and its DataStore
-are never touched), reads the requested report from the resulting
-DataStore, and returns it as a `predictions`
-[`apsim_manifest()`](https://max578.github.io/apsimR/reference/apsim_manifest.md).
-A single `Models` invocation builds the file once and runs every
-simulation it contains (including any factorial fan-out) across cores.
-Returns an
-[`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
-when the simulator is unavailable or the run fails.
+Runs all simulations in the file, factorials included, on all cores
+unless `cpu` limits them. APSIM works on a copy, so your file does not
+change.
 
 ## Usage
 

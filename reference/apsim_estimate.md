@@ -1,13 +1,8 @@
-# Estimate a mechanism by running APSIM across an input
+# Fit a response curve to simulated output
 
-Runs the simulator on a copy of `sim`, reads the report, and fits a
-reduced-form response of the outcome `y` on the input `x` (the report
-must already vary `x`, for example through a factorial over an N-rate).
-Returns the fitted parameters as a `parameters`
-[`apsim_manifest()`](https://max578.github.io/apsimR/reference/apsim_manifest.md),
-or an
-[`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
-when the simulator is unavailable.
+Runs the file and fits a curve of the output `y` on the input `x`. The
+file must vary `x` itself, for example as a factorial over nitrogen
+rates. The default curve levels off as `x` increases.
 
 ## Usage
 
@@ -37,8 +32,8 @@ apsim_estimate(
 
 - response:
 
-  Character mechanism form: `"mitscherlich"` (default, a saturating
-  dose-response) or `"linear"`.
+  Character: `"mitscherlich"` (default, a curve that levels off) or
+  `"linear"`.
 
 - report:
 

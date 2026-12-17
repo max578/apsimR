@@ -1,9 +1,9 @@
-# Construct a typed abstention
+# The result when APSIM could not be run
 
-Returns a small classed object signalling that a simulator-dependent
-operation could not be performed, with a machine-readable reason. Used
-in place of an error so that callers (and the orchestration layer) can
-branch on a refusal rather than catch an exception.
+Functions that need APSIM return this object when it is not installed or
+a run fails. It says why, and a script can test for it with
+[`is_apsim_abstention()`](https://max578.github.io/apsimR/reference/is_apsim_abstention.md)
+instead of catching an error.
 
 ## Usage
 
@@ -15,10 +15,12 @@ apsim_abstention(reason, detail = NA_character_, scope = "call")
 
 - reason:
 
-  Character scalar reason code. One of `"runtime_unavailable"` (no
-  `Models` executable or .NET runtime found), `"run_failed"` (the
-  simulator was invoked but did not complete), or `"no_output"` (the run
-  produced no readable DataStore).
+  Character scalar reason code. One of `"runtime_unavailable"` (APSIM,
+  its .NET runtime or a package that the call needs was not found),
+  `"run_failed"` (runs did not complete, or too many of them failed),
+  `"no_output"` (the run wrote no output file), or
+  `"feature_unsupported"` (the call cannot be answered with what is
+  installed or with this kind of result).
 
 - detail:
 

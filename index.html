@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>APSIM Next Generation as a Contract-Emitting Analysis Member • apsimR</title>
+<title>Run APSIM Next Generation and Analyse Its Output • apsimR</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="APSIM Next Generation as a Contract-Emitting Analysis Member">
-<meta name="description" content="A typed, server-capable R interface to APSIM Next Generation, the process-based agricultural systems simulator. Drives the simulator for prediction over scenario designs, mechanism-parameter estimation, parameter calibration against observations (a bounded optimiser, or an iterative ensemble smoother when PESTO is present), global sensitivity analysis (Morris and Sobol), Gaussian-process emulation with leave-one-out diagnostics, validation against observations (goodness-of-fit metrics and a typed verdict), and the generation of known-causal-structure datasets for testing causal-inference methods, and returns results as a versioned, provenance-complete apsim_manifest object that is emitted natively into the shared orchestra manifest contract, so simulator output composes directly with downstream calibration, uncertainty-quantification and causal-inference tools; an ensemble inversion additionally bridges to a PESTO ensemble manifest. Execution degrades gracefully: every entry point abstains with a typed reason when the simulator or its runtime is absent.">
-<meta property="og:description" content="A typed, server-capable R interface to APSIM Next Generation, the process-based agricultural systems simulator. Drives the simulator for prediction over scenario designs, mechanism-parameter estimation, parameter calibration against observations (a bounded optimiser, or an iterative ensemble smoother when PESTO is present), global sensitivity analysis (Morris and Sobol), Gaussian-process emulation with leave-one-out diagnostics, validation against observations (goodness-of-fit metrics and a typed verdict), and the generation of known-causal-structure datasets for testing causal-inference methods, and returns results as a versioned, provenance-complete apsim_manifest object that is emitted natively into the shared orchestra manifest contract, so simulator output composes directly with downstream calibration, uncertainty-quantification and causal-inference tools; an ensemble inversion additionally bridges to a PESTO ensemble manifest. Execution degrades gracefully: every entry point abstains with a typed reason when the simulator or its runtime is absent.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Run APSIM Next Generation and Analyse Its Output">
+<meta name="description" content="Runs the agricultural systems simulator APSIM Next Generation from R and analyses its output. Reads, edits and runs simulation files; calibrates parameters against observations with a bounded optimiser or, through PESTO, an iterative ensemble smoother; ranks inputs by global sensitivity analysis (Morris and Sobol); fits a Gaussian-process emulator with leave-one-out checks; compares simulated with observed values; and simulates data in which the true effect of a treatment is known, to test methods of causal inference. Every result records the version of APSIM that produced it and a hash of its contents. APSIM is installed separately, under its own licence. Without it the package still installs and loads, and the functions that need it say so instead of failing.">
+<meta property="og:description" content="Runs the agricultural systems simulator APSIM Next Generation from R and analyses its output. Reads, edits and runs simulation files; calibrates parameters against observations with a bounded optimiser or, through PESTO, an iterative ensemble smoother; ranks inputs by global sensitivity analysis (Morris and Sobol); fits a Gaussian-process emulator with leave-one-out checks; compares simulated with observed values; and simulates data in which the true effect of a treatment is known, to test methods of causal inference. Every result records the version of APSIM that produced it and a hash of its contents. APSIM is installed separately, under its own licence. Without it the package still installs and loads, and the functions that need it say so instead of failing.">
 <meta property="og:image" content="https://max578.github.io/apsimR/logo.png">
 </head>
 <body>
@@ -54,7 +54,8 @@
 </div>
 <!-- badges: start -->
 
-<p>apsimR is a typed R interface to APSIM Next Generation, the process-based agricultural systems simulator. It drives the simulator for prediction over scenario designs, parameter calibration, global sensitivity analysis, Gaussian-process emulation and validation against observations, and it can manufacture known-causal-structure test datasets for grading causal-inference methods. Every verb returns a versioned, provenance-complete <code>apsim_manifest</code> object, or a typed <code>apsim_abstention</code> when the simulator or its runtime is absent – apsimR installs, loads and its tests run with no simulator present.</p>
+<p>apsimR runs APSIM Next Generation, the agricultural systems simulator, from R and analyses what it returns. It calibrates parameters against observations, ranks inputs by global sensitivity analysis, replaces a slow simulation by a fast emulator, compares simulated with observed values, and simulates data with a known treatment effect to test methods of causal inference.</p>
+<p>Simulator runs sometimes fail. apsimR leaves failed runs out, warns with the number and the simulator’s message, lists the settings that failed, and gives no result when too many are lost. Every result records the APSIM version that produced it.</p>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
 </h2>
@@ -62,11 +63,11 @@
 <li>
 <a href="https://CRAN.R-project.org/package=apsimx" class="external-link">apsimx</a> inspects, reads, edits and runs APSIM Next Generation and APSIM Classic simulation files.</li>
 <li>
-<a href="https://CRAN.R-project.org/package=sensitivity" class="external-link">sensitivity</a> screens factors and runs global sensitivity analysis on the outputs of any model.</li>
+<a href="https://CRAN.R-project.org/package=sensitivity" class="external-link">sensitivity</a> screens factors and runs global sensitivity analysis on the outputs of any model. apsimR uses it.</li>
 <li>
 <a href="https://CRAN.R-project.org/package=BayesianTools" class="external-link">BayesianTools</a> provides MCMC and SMC samplers and diagnostics, with a focus on calibrating complex system models.</li>
 </ul>
-<p>apsimx is the closest: it gives detailed control over individual APSIM files. apsimR works one level up, running a simulation over a scenario design and covering calibration, sensitivity analysis, emulation and validation in one interface. Its results carry the inputs and simulator version that produced them, and it returns a typed abstention instead of an error when APSIM is not installed.</p>
+<p>apsimx is the closest: it gives detailed control over individual APSIM files. apsimR works one level up: it runs a simulation over many settings, and covers calibration, sensitivity analysis, emulation and validation.</p>
 </div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
@@ -74,7 +75,8 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"max578/apsimR"</span><span class="op">)</span></span></code></pre></div>
-<p>Simulator-backed verbs additionally need a working install of <a href="https://www.apsim.info/" class="external-link">APSIM Next Generation</a> (&gt;= 2024.1) and the .NET 8.0 runtime; <code><a href="reference/apsim_available.html">apsim_available()</a></code> reports whether apsimR can find one.</p>
+<p>To run simulations you also need <a href="https://www.apsim.info/" class="external-link">APSIM Next Generation</a> (&gt;= 2024.1) and the .NET 8.0 runtime; <code><a href="reference/apsim_available.html">apsim_available()</a></code> tells you whether apsimR can find them. Without APSIM the package installs and loads, and functions that need it return an object that says so.</p>
+<p>The functions <code><a href="reference/apsim_server.html">apsim_server()</a></code>, <code><a href="reference/apsim_run.html">apsim_run()</a></code> and <code><a href="reference/apsim_output.html">apsim_output()</a></code> use the server that comes with APSIM. The server of APSIM 2026.5 cannot run the usual simulation files. Use <code><a href="reference/apsim_predict.html">apsim_predict()</a></code> and <code><a href="reference/apsim_forward_model.html">apsim_forward_model()</a></code>, which do not need it.</p>
 </div>
 <div class="section level2">
 <h2 id="minimal-example">Minimal example<a class="anchor" aria-label="anchor" href="#minimal-example"></a>
@@ -82,17 +84,14 @@
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/max578/apsimR" class="external-link">apsimR</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Works with no simulator installed: every simulator-dependent verb</span></span>
-<span><span class="co"># abstains with a typed reason instead of erroring.</span></span>
 <span><span class="fu"><a href="reference/apsim_available.html">apsim_available</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># With APSIM installed, run the bundled Wheat example and read the yield</span></span>
-<span><span class="co"># report back as a provenance-complete manifest.</span></span>
+<span><span class="co"># Run the wheat example that comes with APSIM, and look at the output.</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="reference/apsim_available.html">apsim_available</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/apsim_predict.html">apsim_predict</a></span><span class="op">(</span><span class="fu"><a href="reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">m</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">m</span><span class="op">@</span><span class="va">outputs</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>See <code><a href="articles/apsimR.html">vignette("apsimR")</a></code> for prediction, calibration, sensitivity analysis, emulation, validation and the causal ground-truth generator end to end.</p>
+<p>See <code><a href="articles/apsimR.html">vignette("apsimR")</a></code> for a tour of the package.</p>
 </div>
 <div class="section level2">
 <h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
@@ -108,7 +107,8 @@
 <div class="section level2">
 <h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>MIT + file LICENSE. See <a href="LICENSE">LICENSE</a> / <a href="LICENSE.html">LICENSE.md</a>.</p>
+<p>apsimR is under the MIT licence; see <a href="LICENSE.html">LICENSE.md</a>.</p>
+<p>APSIM is not part of apsimR and has its own licence, which you accept when you download it: the <a href="https://github.com/APSIMInitiative/ApsimX/blob/master/LICENSE.md" class="external-link">General Use Licence</a> of the APSIM Initiative. It is free of charge for what the licence calls general use, which includes making the data or results publicly available. Read it before you use APSIM for commercial or confidential work.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

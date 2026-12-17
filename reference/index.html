@@ -34,7 +34,7 @@
     <div class="section level2">
       <h2 id="simulation-files">Simulation files<a class="anchor" aria-label="anchor" href="#simulation-files"></a></h2>
 
-      <div class="section-desc"><p>Read an .apsimx file into a typed, round-trippable object, list its simulations, write it back, and apply validated node-path edits.</p></div>
+      <div class="section-desc"><p>Read an .apsimx file, list its simulations, change values in it, and write it back.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -46,7 +46,7 @@
           <code><a href="apsim_sim.html">apsim_sim()</a></code>
 
         </dt>
-        <dd>A simulation file (<code>.apsimx</code>) as a typed object</dd>
+        <dd>Read a simulation file (<code>.apsimx</code>)</dd>
 
         <dt>
 
@@ -71,7 +71,7 @@
       </dl></div><div class="section level2">
       <h2 id="run-and-predict">Run and predict<a class="anchor" aria-label="anchor" href="#run-and-predict"></a></h2>
 
-      <div class="section-desc"><p>Drive the simulator over a scenario design and read its outputs as a contract-emitting ensemble.</p></div>
+      <div class="section-desc"><p>Run the simulator, build a design of parameter values, and read the output.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -83,14 +83,14 @@
           <code><a href="apsim_predict.html">apsim_predict()</a></code>
 
         </dt>
-        <dd>Run APSIM forward over a simulation file</dd>
+        <dd>Run a simulation file and return its report</dd>
 
         <dt>
 
           <code><a href="apsim_design.html">apsim_design()</a></code>
 
         </dt>
-        <dd>Build an experimental design over an APSIM parameter space</dd>
+        <dd>Choose the parameter settings to run</dd>
 
         <dt>
 
@@ -108,7 +108,7 @@
       </dl></div><div class="section level2">
       <h2 id="calibrate-and-estimate">Calibrate and estimate<a class="anchor" aria-label="anchor" href="#calibrate-and-estimate"></a></h2>
 
-      <div class="section-desc"><p>Solve the inverse problem – a bounded point estimate or a posterior parameter ensemble – and fit a mechanism to a simulated input grid.</p></div>
+      <div class="section-desc"><p>Find the parameters that match observations, as one estimate or as an ensemble, and fit a response curve to simulated output.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -127,11 +127,11 @@
           <code><a href="apsim_estimate.html">apsim_estimate()</a></code>
 
         </dt>
-        <dd>Estimate a mechanism by running APSIM across an input</dd>
+        <dd>Fit a response curve to simulated output</dd>
       </dl></div><div class="section level2">
       <h2 id="sensitivity-and-emulation">Sensitivity and emulation<a class="anchor" aria-label="anchor" href="#sensitivity-and-emulation"></a></h2>
 
-      <div class="section-desc"><p>Screen and decompose parameter influence (Morris, Sobol) and fit a Gaussian-process surrogate of an expensive output with leave-one-out diagnostics.</p></div>
+      <div class="section-desc"><p>See which parameters matter (Morris, Sobol), and replace the simulator by a fast Gaussian-process emulator with leave-one-out checks.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -161,7 +161,7 @@
       </dl></div><div class="section level2">
       <h2 id="validate">Validate<a class="anchor" aria-label="anchor" href="#validate"></a></h2>
 
-      <div class="section-desc"><p>Score simulated output against observations with goodness-of-fit metrics and a typed verdict, and draw observed-versus-predicted.</p></div>
+      <div class="section-desc"><p>Compare simulated with observed values, in numbers and in a plot.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -182,9 +182,9 @@
         </dt>
         <dd>Plot observed against predicted for a validation manifest</dd>
       </dl></div><div class="section level2">
-      <h2 id="causal-ground-truth-osse-">Causal ground truth (OSSE)<a class="anchor" aria-label="anchor" href="#causal-ground-truth-osse-"></a></h2>
+      <h2 id="data-with-a-known-treatment-effect">Data with a known treatment effect<a class="anchor" aria-label="anchor" href="#data-with-a-known-treatment-effect"></a></h2>
 
-      <div class="section-desc"><p>Turn the simulator into a known-causal-structure data factory: an observing-system simulation experiment with both potential outcomes known.</p></div>
+      <div class="section-desc"><p>Simulate each unit with and without the treatment, to test methods of causal inference against the true effect.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -196,11 +196,11 @@
           <code><a href="apsim_ground_truth.html">apsim_ground_truth()</a></code>
 
         </dt>
-        <dd>Generate a known-causal-structure dataset from APSIM (an OSSE)</dd>
+        <dd>Simulate data in which the true treatment effect is known</dd>
       </dl></div><div class="section level2">
-      <h2 id="contract-manifest">Contract manifest<a class="anchor" aria-label="anchor" href="#contract-manifest"></a></h2>
+      <h2 id="results-and-passing-them-on">Results, and passing them on<a class="anchor" aria-label="anchor" href="#results-and-passing-them-on"></a></h2>
 
-      <div class="section-desc"><p>The versioned, provenance-complete result object and its bridge to the ‘PESTO’ ensemble-manifest contract.</p></div>
+      <div class="section-desc"><p>The result object, and its conversion for other packages.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -212,46 +212,46 @@
           <code><a href="apsim_manifest.html">apsim_manifest()</a></code>
 
         </dt>
-        <dd>An APSIM result as a contract-emitting manifest</dd>
+        <dd>The result of an apsimR analysis</dd>
 
         <dt>
 
           <code><a href="as_pesto_manifest.html">as_pesto_manifest()</a></code>
 
         </dt>
-        <dd>Bridge an <code>apsim_manifest</code> to a PESTO ensemble manifest</dd>
+        <dd>Convert a calibration to a PESTO result</dd>
 
         <dt>
 
           <code><a href="orchestra_manifest.html">orchestra_manifest</a></code>
 
         </dt>
-        <dd>The orchestra manifest contract (apsimR-side implementation)</dd>
+        <dd>The common result format of the Crop Analytics Orchestra</dd>
 
         <dt>
 
           <code><a href="as_orchestra_manifest.html">as_orchestra_manifest()</a></code>
 
         </dt>
-        <dd>Emit an apsimR result as an orchestra manifest</dd>
+        <dd>Convert an apsimR result to the common result format</dd>
 
         <dt>
 
           <code><a href="verify_manifest.html">verify_manifest()</a></code>
 
         </dt>
-        <dd>Verify an orchestra manifest's payload integrity</dd>
+        <dd>Check that a result has not been changed</dd>
 
         <dt>
 
           <code><a href="manifest_summary.html">manifest_summary()</a></code>
 
         </dt>
-        <dd>A typed home for a headline verdict</dd>
+        <dd>Summary of a result in one word and a few numbers</dd>
       </dl></div><div class="section level2">
-      <h2 id="runtime-and-abstention">Runtime and abstention<a class="anchor" aria-label="anchor" href="#runtime-and-abstention"></a></h2>
+      <h2 id="the-installed-simulator">The installed simulator<a class="anchor" aria-label="anchor" href="#the-installed-simulator"></a></h2>
 
-      <div class="section-desc"><p>Discover, configure and query the installed simulator; the typed refusal returned when the runtime is absent.</p></div>
+      <div class="section-desc"><p>Find and configure APSIM; what functions return when it cannot run.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -291,7 +291,7 @@
           <code><a href="apsim_server.html">apsim_server()</a></code>
 
         </dt>
-        <dd>Start a persistent APSIM server holding a simulation in memory</dd>
+        <dd>Start an APSIM server for one simulation file</dd>
 
         <dt>
 
@@ -312,7 +312,7 @@
           <code><a href="apsim_abstention.html">apsim_abstention()</a></code>
 
         </dt>
-        <dd>Construct a typed abstention</dd>
+        <dd>The result when APSIM could not be run</dd>
 
         <dt>
 
@@ -321,9 +321,9 @@
         </dt>
         <dd>Is an object an apsimR abstention?</dd>
       </dl></div><div class="section level2">
-      <h2 id="external-fact-grounding">External-fact grounding<a class="anchor" aria-label="anchor" href="#external-fact-grounding"></a></h2>
+      <h2 id="assumptions-about-apsim">Assumptions about APSIM<a class="anchor" aria-label="anchor" href="#assumptions-about-apsim"></a></h2>
 
-      <div class="section-desc"><p>The Independent-Oracle registry of the APSIM facts the package asserts and the date each was last diffed against a live install.</p></div>
+      <div class="section-desc"><p>The names inside APSIM that the package relies on, and when each was last checked.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -335,14 +335,14 @@
           <code><a href="apsim_external_facts.html">apsim_external_facts()</a></code>
 
         </dt>
-        <dd>apsimR's external-authority (APSIM) fact registry</dd>
+        <dd>What apsimR assumes about APSIM</dd>
 
         <dt>
 
           <code><a href="apsim_fact_status.html">apsim_fact_status()</a></code>
 
         </dt>
-        <dd>Grounding status summary for apsimR's external facts</dd>
+        <dd>How many of apsimR's assumptions about APSIM were checked</dd>
       </dl></div><div class="section level2">
       <h2 id="package">Package<a class="anchor" aria-label="anchor" href="#package"></a></h2>
 
@@ -358,7 +358,7 @@
           <code><a href="apsimR-package.html">apsimR</a></code> <code><a href="apsimR-package.html">apsimR-package</a></code>
 
         </dt>
-        <dd>apsimR: APSIM Next Generation as a Contract-Emitting Analysis Member</dd>
+        <dd>apsimR: Run 'APSIM' Next Generation and Analyse Its Output</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

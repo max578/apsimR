@@ -1,18 +1,19 @@
 # Build an APSIM forward model
 
-Returns a closure of the orchestra-standard forward-model shape:
-`function(theta) -> obs`, where `theta` is an `nreal x npar` numeric
-matrix (one row per parameter realisation, columns aligned to
+Returns a function that runs APSIM for each row of a matrix of parameter
+values: `function(theta) -> obs`, where `theta` is an `nreal x npar`
+numeric matrix (one row per parameter realisation, columns aligned to
 `parm_paths`) and `obs` is an `nreal x nobs` numeric matrix. Each row is
-one APSIM run with the corresponding parameters substituted; failed runs
-become `NA` rows. The closure is what
+one APSIM run with those values; failed runs become `NA` rows, and the
+result then has an attribute `"failures"` with the reason of each, named
+by its row. `theta` may also be a character matrix, for values such as
+dates.
 [`apsim_calibrate()`](https://max578.github.io/apsimR/reference/apsim_calibrate.md),
 [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
 and
 [`apsim_emulate()`](https://max578.github.io/apsimR/reference/apsim_emulate.md)
-all evaluate, and it is directly accepted by
-[`PESTO::pesto_ies_callback()`](https://max578.github.io/PESTO/reference/pesto_ies_callback.html)
-and by the `sensitivity` package's `model` argument.
+use this function, and you can give the result to
+[`PESTO::pesto_ies_callback()`](https://max578.github.io/PESTO/reference/pesto_ies_callback.html).
 
 ## Usage
 
@@ -60,12 +61,9 @@ apsim_forward_model(
 
 - cores:
 
-  Number of APSIM runs in flight at once (default `1L`, serial). With
-  `cores > 1` each realisation runs in a forked R process
-  ([`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html)),
-  each driving its own `Models` process in its own scratch directory;
-  rows of the result keep the order of `theta`. Forking is unavailable
-  on Windows, where runs stay serial.
+  Number of APSIM runs at the same time (default `1L`). The rows of the
+  result keep the order of `theta`. On Windows the runs are always one
+  by one.
 
 ## Value
 

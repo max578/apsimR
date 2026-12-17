@@ -2,6 +2,41 @@
 
 ## apsimR (development version)
 
+- [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
+  no longer replaces the output of a failed run by the average of the
+  others. It leaves out the trajectory or base row that the run belongs
+  to.
+  [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md),
+  [`apsim_emulate()`](https://max578.github.io/apsimR/reference/apsim_emulate.md),
+  [`apsim_ground_truth()`](https://max578.github.io/apsimR/reference/apsim_ground_truth.md)
+  and
+  [`apsim_calibrate()`](https://max578.github.io/apsimR/reference/apsim_calibrate.md)
+  now warn with the number of failed runs and the simulator’s message.
+  They return an `apsim_abstention` when more than `max_fail_frac` (new
+  argument, default 0.1) of the runs fail, except the `optim` backend,
+  which treats a failed run as a poor fit. The `ies` backend returns
+  only the parameter sets that ran. The settings that failed are in
+  `metadata$failed` of a sensitivity analysis and in the `failed`
+  property of an emulator or a simulated treatment study.
+- [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
+  returns one row for one parameter; it returned one row per trajectory.
+  The Sobol method says that it needs two parameters or more.
+- `apsim_calibrate(backend = "optim")` uses gradient steps of 1% and
+  then 0.1% of each parameter’s range; with the smaller steps before it
+  could run on for hours. It runs no setting twice and returns the best
+  run. `max_runs` (new argument, default 200) limits the number of runs.
+  A failed run no longer ends the calibration.
+- Weather and other files that a simulation file names by a relative
+  path are found in every run and after
+  [`apsim_edit()`](https://max578.github.io/apsimR/reference/apsim_edit.md).
+- When a run fails, the result gives the simulator’s message and not the
+  end of its stack trace.
+  [`apsim_forward_model()`](https://max578.github.io/apsimR/reference/apsim_forward_model.md)
+  returns the messages of failed rows in the attribute `"failures"`.
+- [`apsim_run()`](https://max578.github.io/apsimR/reference/apsim_run.md)
+  says when the server of APSIM 2026.5 cannot run a file, and what to
+  use instead.
+- The README says under which licence APSIM itself comes.
 - Attaching the package prints a message: this is a development release,
   all exports are experimental, and it is not on CRAN.
 - [`apsim_forward_model()`](https://max578.github.io/apsimR/reference/apsim_forward_model.md)

@@ -1,10 +1,7 @@
-# A simulation file (`.apsimx`) as a typed object
+# Read a simulation file (`.apsimx`)
 
-Reads an `.apsimx` (JSON) file into an S7 object holding the absolute
-file path, the parsed model tree, and the APSIM version that produced it
-(or `NA`). The object round-trips:
-[`apsim_write()`](https://max578.github.io/apsimR/reference/apsim_write.md)
-writes the tree back unchanged.
+Reads an `.apsimx` file into an object that holds its path, its model
+tree and the version of the installed APSIM. Needs no simulator.
 
 ## Usage
 
@@ -26,8 +23,8 @@ An `apsim_sim` S7 object.
 
 ``` r
 if (FALSE) { # apsimR::apsim_available()
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) {
+f <- apsim_example("Wheat")
+if (!is.na(f)) {
   sim <- apsim_sim(f)
   apsim_simulations(sim)
 }

@@ -2,13 +2,13 @@
 
 ## Simulation files
 
-Read an .apsimx file into a typed, round-trippable object, list its
-simulations, write it back, and apply validated node-path edits.
+Read an .apsimx file, list its simulations, change values in it, and
+write it back.
 
 - [`apsim_sim()`](https://max578.github.io/apsimR/reference/apsim_sim.md)
   :
 
-  A simulation file (`.apsimx`) as a typed object
+  Read a simulation file (`.apsimx`)
 
 - [`apsim_simulations()`](https://max578.github.io/apsimR/reference/apsim_simulations.md)
   :
@@ -27,13 +27,13 @@ simulations, write it back, and apply validated node-path edits.
 
 ## Run and predict
 
-Drive the simulator over a scenario design and read its outputs as a
-contract-emitting ensemble.
+Run the simulator, build a design of parameter values, and read the
+output.
 
 - [`apsim_predict()`](https://max578.github.io/apsimR/reference/apsim_predict.md)
-  : Run APSIM forward over a simulation file
+  : Run a simulation file and return its report
 - [`apsim_design()`](https://max578.github.io/apsimR/reference/apsim_design.md)
-  : Build an experimental design over an APSIM parameter space
+  : Choose the parameter settings to run
 - [`apsim_read()`](https://max578.github.io/apsimR/reference/apsim_read.md)
   : Read a report from an APSIM DataStore
 - [`apsim_reports()`](https://max578.github.io/apsimR/reference/apsim_reports.md)
@@ -41,19 +41,18 @@ contract-emitting ensemble.
 
 ## Calibrate and estimate
 
-Solve the inverse problem – a bounded point estimate or a posterior
-parameter ensemble – and fit a mechanism to a simulated input grid.
+Find the parameters that match observations, as one estimate or as an
+ensemble, and fit a response curve to simulated output.
 
 - [`apsim_calibrate()`](https://max578.github.io/apsimR/reference/apsim_calibrate.md)
   : Calibrate APSIM parameters against observations
 - [`apsim_estimate()`](https://max578.github.io/apsimR/reference/apsim_estimate.md)
-  : Estimate a mechanism by running APSIM across an input
+  : Fit a response curve to simulated output
 
 ## Sensitivity and emulation
 
-Screen and decompose parameter influence (Morris, Sobol) and fit a
-Gaussian-process surrogate of an expensive output with leave-one-out
-diagnostics.
+See which parameters matter (Morris, Sobol), and replace the simulator
+by a fast Gaussian-process emulator with leave-one-out checks.
 
 - [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
   : Global sensitivity analysis of an APSIM output
@@ -64,52 +63,41 @@ diagnostics.
 
 ## Validate
 
-Score simulated output against observations with goodness-of-fit metrics
-and a typed verdict, and draw observed-versus-predicted.
+Compare simulated with observed values, in numbers and in a plot.
 
 - [`apsim_validate()`](https://max578.github.io/apsimR/reference/apsim_validate.md)
   : Validate simulated output against observations
 - [`apsim_validation_plot()`](https://max578.github.io/apsimR/reference/apsim_validation_plot.md)
   : Plot observed against predicted for a validation manifest
 
-## Causal ground truth (OSSE)
+## Data with a known treatment effect
 
-Turn the simulator into a known-causal-structure data factory: an
-observing-system simulation experiment with both potential outcomes
-known.
+Simulate each unit with and without the treatment, to test methods of
+causal inference against the true effect.
 
 - [`apsim_ground_truth()`](https://max578.github.io/apsimR/reference/apsim_ground_truth.md)
-  : Generate a known-causal-structure dataset from APSIM (an OSSE)
+  : Simulate data in which the true treatment effect is known
 
-## Contract manifest
+## Results, and passing them on
 
-The versioned, provenance-complete result object and its bridge to the
-‘PESTO’ ensemble-manifest contract.
+The result object, and its conversion for other packages.
 
 - [`apsim_manifest()`](https://max578.github.io/apsimR/reference/apsim_manifest.md)
-  : An APSIM result as a contract-emitting manifest
-
+  : The result of an apsimR analysis
 - [`as_pesto_manifest()`](https://max578.github.io/apsimR/reference/as_pesto_manifest.md)
-  :
-
-  Bridge an `apsim_manifest` to a PESTO ensemble manifest
-
+  : Convert a calibration to a PESTO result
 - [`orchestra_manifest`](https://max578.github.io/apsimR/reference/orchestra_manifest.md)
-  : The orchestra manifest contract (apsimR-side implementation)
-
+  : The common result format of the Crop Analytics Orchestra
 - [`as_orchestra_manifest()`](https://max578.github.io/apsimR/reference/as_orchestra_manifest.md)
-  : Emit an apsimR result as an orchestra manifest
-
+  : Convert an apsimR result to the common result format
 - [`verify_manifest()`](https://max578.github.io/apsimR/reference/verify_manifest.md)
-  : Verify an orchestra manifest's payload integrity
-
+  : Check that a result has not been changed
 - [`manifest_summary()`](https://max578.github.io/apsimR/reference/manifest_summary.md)
-  : A typed home for a headline verdict
+  : Summary of a result in one word and a few numbers
 
-## Runtime and abstention
+## The installed simulator
 
-Discover, configure and query the installed simulator; the typed refusal
-returned when the runtime is absent.
+Find and configure APSIM; what functions return when it cannot run.
 
 - [`apsim_available()`](https://max578.github.io/apsimR/reference/apsim_available.md)
   : Is the APSIM simulator available?
@@ -120,29 +108,29 @@ returned when the runtime is absent.
 - [`apsim_example()`](https://max578.github.io/apsimR/reference/apsim_example.md)
   : Path to an installed APSIM example simulation
 - [`apsim_server()`](https://max578.github.io/apsimR/reference/apsim_server.md)
-  : Start a persistent APSIM server holding a simulation in memory
+  : Start an APSIM server for one simulation file
 - [`apsim_run()`](https://max578.github.io/apsimR/reference/apsim_run.md)
   : Run the server's in-memory simulation, optionally with modified
   parameters
 - [`apsim_output()`](https://max578.github.io/apsimR/reference/apsim_output.md)
   : Read a report from the server after a run
 - [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
-  : Construct a typed abstention
+  : The result when APSIM could not be run
 - [`is_apsim_abstention()`](https://max578.github.io/apsimR/reference/is_apsim_abstention.md)
   : Is an object an apsimR abstention?
 
-## External-fact grounding
+## Assumptions about APSIM
 
-The Independent-Oracle registry of the APSIM facts the package asserts
-and the date each was last diffed against a live install.
+The names inside APSIM that the package relies on, and when each was
+last checked.
 
 - [`apsim_external_facts()`](https://max578.github.io/apsimR/reference/apsim_external_facts.md)
-  : apsimR's external-authority (APSIM) fact registry
+  : What apsimR assumes about APSIM
 - [`apsim_fact_status()`](https://max578.github.io/apsimR/reference/apsim_fact_status.md)
-  : Grounding status summary for apsimR's external facts
+  : How many of apsimR's assumptions about APSIM were checked
 
 ## Package
 
 - [`apsimR`](https://max578.github.io/apsimR/reference/apsimR-package.md)
   [`apsimR-package`](https://max578.github.io/apsimR/reference/apsimR-package.md)
-  : apsimR: APSIM Next Generation as a Contract-Emitting Analysis Member
+  : apsimR: Run 'APSIM' Next Generation and Analyse Its Output

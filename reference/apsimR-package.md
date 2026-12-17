@@ -1,21 +1,17 @@
-# apsimR: APSIM Next Generation as a Contract-Emitting Analysis Member
+# apsimR: Run 'APSIM' Next Generation and Analyse Its Output
 
-A typed, server-capable R interface to APSIM Next Generation, the
-process-based agricultural systems simulator. Drives the simulator for
-prediction over scenario designs, mechanism-parameter estimation,
-parameter calibration against observations (a bounded optimiser, or an
-iterative ensemble smoother when 'PESTO' is present), global sensitivity
-analysis (Morris and Sobol), Gaussian-process emulation with
-leave-one-out diagnostics, validation against observations
-(goodness-of-fit metrics and a typed verdict), and the generation of
-known-causal-structure datasets for testing causal-inference methods,
-and returns results as a versioned, provenance-complete 'apsim_manifest'
-object that is emitted natively into the shared orchestra manifest
-contract, so simulator output composes directly with downstream
-calibration, uncertainty-quantification and causal-inference tools; an
-ensemble inversion additionally bridges to a 'PESTO' ensemble manifest.
-Execution degrades gracefully: every entry point abstains with a typed
-reason when the simulator or its runtime is absent.
+Runs the agricultural systems simulator 'APSIM' Next Generation from R
+and analyses its output. Reads, edits and runs simulation files;
+calibrates parameters against observations with a bounded optimiser or,
+through 'PESTO', an iterative ensemble smoother; ranks inputs by global
+sensitivity analysis (Morris and Sobol); fits a Gaussian-process
+emulator with leave-one-out checks; compares simulated with observed
+values; and simulates data in which the true effect of a treatment is
+known, to test methods of causal inference. Every result records the
+version of 'APSIM' that produced it and a hash of its contents. 'APSIM'
+is installed separately, under its own licence. Without it the package
+still installs and loads, and the functions that need it say so instead
+of failing.
 
 ## See also
 

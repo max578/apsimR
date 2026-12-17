@@ -1,9 +1,8 @@
-# Verify an orchestra manifest's payload integrity
+# Check that a result has not been changed
 
-Recomputes the payload hash from the object's own load-bearing slots and
-compares it to the stored `data_hash`. A mismatch means the payload was
-modified after emission. Matches the reference contract's
-`verify_manifest()`, so the check is symmetric across members.
+Computes the hash of an `orchestra_manifest` again and compares it with
+the one stored in it. They differ when the contents were changed after
+the object was made.
 
 ## Usage
 

@@ -1,14 +1,13 @@
-# Emit an apsimR result as an orchestra manifest
+# Convert an apsimR result to the common result format
 
-The federation's emit and adapt generic. The
-[`apsim_manifest()`](https://max578.github.io/apsimR/reference/apsim_manifest.md)
-method lifts any apsimR result into the shared contract: the apsimR
-target is mapped onto the contract's target enum (a sensitivity table is
-a statement about parameters, an emulator and a validation are
-statements about predictions), the assimilation context of an ensemble
-result is carried into the contract's `weights` and `obs_target` slots,
-and a validation verdict is lifted into the typed `summary` rather than
-left buried in metadata.
+Turns the result of any apsimR analysis into an
+[`orchestra_manifest()`](https://max578.github.io/apsimR/reference/orchestra_manifest.md),
+which the other packages of the Crop Analytics Orchestra read, for
+example decideR. A sensitivity analysis is stored as a result about
+parameters; an emulator or a validation as a result about predictions,
+with the validation grade in `summary`. The observations and weights of
+a calibration are kept. The `metadata` records which apsimR result it
+came from and the APSIM version.
 
 ## Usage
 
@@ -28,20 +27,13 @@ as_orchestra_manifest(x, ...)
 
   Method-specific arguments. The
   [`apsim_manifest()`](https://max578.github.io/apsimR/reference/apsim_manifest.md)
-  method accepts `run_id`, an optional character run identifier; when
-  omitted a content hash is derived, so two identical results get the
-  same identifier.
+  method accepts `run_id`, an optional name for the run. By default the
+  name is made from the contents, so two identical results get the same
+  one.
 
 ## Value
 
 An `orchestra_manifest` S7 object.
-
-## Details
-
-Nothing is discarded: the original apsimR target, the APSIM build that
-produced the result and apsimR's own payload hash all ride in
-`metadata`, so a consumer can trace a contract manifest back to the
-apsimR result it came from.
 
 ## See also
 

@@ -1,9 +1,9 @@
 # Write an `apsim_sim` back to an `.apsimx` file
 
-Serialises the model tree to JSON. With no edits this is a faithful
-round-trip of the file
-[`apsim_sim()`](https://max578.github.io/apsimR/reference/apsim_sim.md)
-read. Needs no simulator.
+Writes a file with the same content as the one read. Needs no simulator.
+Names of other files, such as weather data, are written as they are:
+when they are relative, write to the folder of the original, or APSIM
+will not find them.
 
 ## Usage
 
@@ -29,7 +29,7 @@ Invisibly, the output path.
 
 ``` r
 if (FALSE) { # apsimR::apsim_available()
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
+f <- apsim_example("Wheat")
+if (!is.na(f)) apsim_write(apsim_sim(f), tempfile(fileext = ".apsimx"))
 }
 ```

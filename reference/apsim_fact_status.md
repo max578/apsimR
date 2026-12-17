@@ -1,10 +1,9 @@
-# Grounding status summary for apsimR's external facts
+# How many of apsimR's assumptions about APSIM were checked
 
-Collapses
+Counts the rows of
 [`apsim_external_facts()`](https://max578.github.io/apsimR/reference/apsim_external_facts.md)
-to one row per fact family, so a caller can see at a glance which
-classes of APSIM fact are grounded by a replayed real run and which are
-still `"ungrounded"`.
+by `fact_family`: how many there are, how many were checked against an
+installed APSIM, and how many were not.
 
 ## Usage
 
@@ -29,7 +28,7 @@ status
 #> 4  datastore_table       3          3            0
 #> 5     manager_node       2          2            0
 #> 6    report_column       2          2            0
-# families with at least one unverified fact
+# families with a name that was never checked
 status[status$n_unverified > 0, ]
 #> [1] fact_family  n_facts      n_grounded   n_unverified
 #> <0 rows> (or 0-length row.names)

@@ -1,12 +1,10 @@
-# apsimR's external-authority (APSIM) fact registry
+# What apsimR assumes about APSIM
 
-Enumerates the class-8 facts apsimR asserts about the APSIM simulator –
-the DataStore SQLite schema, the `"Current"` checkpoint, report column
-names, and manager node paths – with the oracle that grounds each and
-the date it was last diffed against a live APSIM install. A fact is
-*grounded* only when `verified_on` is a non-`NA` date; the
-DataStore-schema and report-column facts are grounded by the
-replayed-real-run oracle test, not by a skipped test.
+Lists the names inside APSIM that apsimR relies on: tables and columns
+of its output file, the `"Current"` checkpoint, report columns and paths
+of manager nodes. For each it gives the date on which the name was last
+checked against an installed APSIM. Useful when a new version of APSIM
+changes one of them.
 
 ## Usage
 
@@ -16,9 +14,10 @@ apsim_external_facts()
 
 ## Value
 
-A `data.frame` with `fact_family`, `asserted_value`, `oracle_kind`,
-`verified_on` (`Date`/`NA`), `evidence_path`, and a derived `grounding`
-token (`"grounded"` / `"ungrounded"`).
+A `data.frame` with `fact_family`, `asserted_value`, `oracle_kind` (how
+it was checked), `verified_on` (a date, or `NA` when never checked),
+`evidence_path` (the test that checks it) and `grounding` (`"grounded"`
+or `"ungrounded"`).
 
 ## Examples
 

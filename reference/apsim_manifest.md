@@ -1,10 +1,14 @@
-# An APSIM result as a contract-emitting manifest
+# The result of an apsimR analysis
 
-The typed result every verb returns. `inferential_target` follows the
-orchestra contract enum (`"predictions"`, `"parameters"`); `params`
-carries a fitted-parameter table (empty for a pure prediction);
-`outputs` carries the simulated report; provenance pins the APSIM
-version, an integrity hash, and the seed.
+[`apsim_predict()`](https://max578.github.io/apsimR/reference/apsim_predict.md),
+[`apsim_estimate()`](https://max578.github.io/apsimR/reference/apsim_estimate.md),
+[`apsim_calibrate()`](https://max578.github.io/apsimR/reference/apsim_calibrate.md),
+[`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
+and
+[`apsim_validate()`](https://max578.github.io/apsimR/reference/apsim_validate.md)
+all return this object. `params` holds the table of estimates (empty for
+a prediction) and `outputs` the simulated values. The object also
+records the APSIM version, the seed and a hash of its contents.
 
 ## Usage
 
@@ -40,7 +44,7 @@ apsim_manifest(
 
 - metadata:
 
-  A named list of auxiliary provenance.
+  A named list of further details, such as the settings used.
 
 - seed:
 

@@ -34,7 +34,18 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="apsimr-development-version">apsimR (development version)<a class="anchor" aria-label="anchor" href="#apsimr-development-version"></a></h2>
-<ul><li>Attaching the package prints a message: this is a development release, all exports are experimental, and it is not on CRAN.</li>
+<ul><li>
+<code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> no longer replaces the output of a failed run by the average of the others. It leaves out the trajectory or base row that the run belongs to. <code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code>, <code><a href="../reference/apsim_emulate.html">apsim_emulate()</a></code>, <code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code> and <code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> now warn with the number of failed runs and the simulator’s message. They return an <code>apsim_abstention</code> when more than <code>max_fail_frac</code> (new argument, default 0.1) of the runs fail, except the <code>optim</code> backend, which treats a failed run as a poor fit. The <code>ies</code> backend returns only the parameter sets that ran. The settings that failed are in <code>metadata$failed</code> of a sensitivity analysis and in the <code>failed</code> property of an emulator or a simulated treatment study.</li>
+<li>
+<code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> returns one row for one parameter; it returned one row per trajectory. The Sobol method says that it needs two parameters or more.</li>
+<li>
+<code>apsim_calibrate(backend = "optim")</code> uses gradient steps of 1% and then 0.1% of each parameter’s range; with the smaller steps before it could run on for hours. It runs no setting twice and returns the best run. <code>max_runs</code> (new argument, default 200) limits the number of runs. A failed run no longer ends the calibration.</li>
+<li>Weather and other files that a simulation file names by a relative path are found in every run and after <code><a href="../reference/apsim_edit.html">apsim_edit()</a></code>.</li>
+<li>When a run fails, the result gives the simulator’s message and not the end of its stack trace. <code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> returns the messages of failed rows in the attribute <code>"failures"</code>.</li>
+<li>
+<code><a href="../reference/apsim_run.html">apsim_run()</a></code> says when the server of APSIM 2026.5 cannot run a file, and what to use instead.</li>
+<li>The README says under which licence APSIM itself comes.</li>
+<li>Attaching the package prints a message: this is a development release, all exports are experimental, and it is not on CRAN.</li>
 <li>
 <code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> gains <code>cores</code>: with <code>cores &gt; 1</code> the realisations run in parallel, one forked R process and one <code>Models</code> process per run, in row order (serial on Windows).</li>
 <li>

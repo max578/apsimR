@@ -1,12 +1,12 @@
 # Calibrate APSIM parameters against observations
 
-Estimates the `parm_paths` parameters whose APSIM-simulated observations
-best match `observed`, over the box `[lower, upper]`. The `ies` backend
-(default when `PESTO` is installed) returns a posterior parameter
-ensemble through an iterative ensemble smoother; the `optim` backend
-returns a single bounded least-squares point estimate with no extra
-dependency. Several targets are calibrated jointly – pass a named
-`observed` vector and, optionally, per-target `obs_sd` or `weights`.
+Finds the parameter values, between `lower` and `upper`, at which
+APSIM's output is closest to the observations. The `ies` backend
+(default when PESTO is installed) returns an ensemble of parameter sets,
+whose spread shows how uncertain the estimate is. The `optim` backend
+returns one estimate by least squares. Several observations are fitted
+together: pass a named `observed` vector and, optionally, `obs_sd` or
+`weights` for each.
 
 ## Usage
 
@@ -24,7 +24,9 @@ apsim_calibrate(
   n_real = 50L,
   noptmax = 4L,
   inflation = 0.8,
+  max_runs = 200L,
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 ```
@@ -82,12 +84,26 @@ apsim_calibrate(
 
 - inflation:
 
-  Numeric RTPS inflation strength in `[0, 1]` for the `ies` backend (`0`
-  disables it); guards against ensemble collapse.
+  Numeric in `[0, 1]`: how much of the ensemble's spread the `ies`
+  backend restores after each iteration, so that it does not shrink to a
+  point (`0` turns this off).
+
+- max_runs:
+
+  Integer: the largest number of simulator runs the `optim` backend may
+  use. At the limit it stops, warns, and returns the best run so far.
+  Each step needs `2 p + 1` runs for `p` parameters. The `ies` backend
+  uses about `n_real * (noptmax + 1)` runs and ignores this limit.
 
 - report:
 
   Character report-table name, or `NULL` for the first report.
+
+- max_fail_frac:
+
+  Numeric in `[0, 1]`: the largest share of failed simulator runs the
+  `ies` backend accepts. With fewer it warns, and returns only the
+  parameter sets that ran; with more it abstains.
 
 - seed:
 
@@ -100,6 +116,18 @@ An `apsim_manifest` with `inferential_target = "parameters"` whose
 (`ies`), or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator (or, for `ies`, PESTO) is unavailable.
+
+## How the `optim` backend searches
+
+It starts at the centre of the box and works on parameters scaled to
+`[0, 1]`, first with gradient steps of 1% of each range and then, from
+the best point, with steps of 0.1%. The output of a simulator moves in
+small jumps, and much smaller steps would measure those jumps instead of
+the slope. No setting is run twice. The estimate is the best run. A
+failed run is scored as a very poor fit, so that the search turns away
+from it, and you are warned; `max_fail_frac` does not apply. If the
+first run fails there is no result. The result's `metadata` gives
+`n_runs`, `n_failures` and `stopped_at_limit`.
 
 ## Examples
 

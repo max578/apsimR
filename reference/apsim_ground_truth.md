@@ -1,14 +1,15 @@
-# Generate a known-causal-structure dataset from APSIM (an OSSE)
+# Simulate data in which the true treatment effect is known
 
-Runs each unit under a control and a treatment value of `treatment` – so
-both potential outcomes are known – then assigns each unit to treatment
-or control and reveals the corresponding outcome, producing a dataset
-whose true effects are recorded. Each unit is one row of `units`, whose
-columns are further APSIM node paths defining that unit's context (the
-heterogeneity, and the source of confounding). The result is the
-test-bench for a causal member: hand it the observed
-`(covariates, W, Y)` and compare its estimate to the recorded average
-treatment effect.
+Runs every unit twice, with the control and with the treated value of
+`treatment`. It then decides which units count as treated (`W = 1`) and
+keeps only that outcome (`Y`) of each, as in a real study. The true
+effect of every unit is recorded as well. Each unit is one row of
+`units`, whose columns are APSIM node paths, such as sowing density;
+they make the units differ, and one of them can drive who is treated.
+Use the result to test a method of causal inference: give it the
+observed `(covariates, W, Y)` and compare its estimate with the recorded
+average treatment effect. Such a study is known as an observing system
+simulation experiment (OSSE).
 
 ## Usage
 
@@ -26,6 +27,7 @@ apsim_ground_truth(
   confounder = NULL,
   confound_strength = 1,
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 ```
@@ -38,7 +40,8 @@ apsim_ground_truth(
 
 - treatment:
 
-  Character APSIM node path of the intervened parameter.
+  Character APSIM node path of the value that differs between treated
+  and control units.
 
 - control, treated:
 
@@ -48,7 +51,7 @@ apsim_ground_truth(
 - units:
 
   A `data.frame` whose columns are APSIM node paths and whose rows are
-  the units' contexts (covariates). At least one column.
+  the units. At least one column.
 
 - output:
 
@@ -85,6 +88,12 @@ apsim_ground_truth(
 
   Character report-table name, or `NULL` for the first report.
 
+- max_fail_frac:
+
+  Numeric in `[0, 1]`: the largest share of units that may be lost to
+  failed simulator runs. With fewer the units are left out, with a
+  warning; with more, the function abstains.
+
 - seed:
 
   Optional integer RNG seed (assignment reproducibility).
@@ -95,11 +104,18 @@ An `apsim_ground_truth_result`, or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator is unavailable.
 
+## Failed runs
+
+A run fails when the simulator stops, or its output is missing or not
+finite. Failed runs are never filled in. A unit needs both of its runs;
+one that lost either is left out and listed in the `failed` property.
+The recorded average effect is then the truth for the units that remain.
+
 ## Examples
 
 ``` r
 if (FALSE) { # apsimR::apsim_available()
-# An OSSE varying sowing population (the unit covariate) under two N rates,
+# Units differ in sowing population and get one of two nitrogen rates,
 # with treatment confounded by population. Runs the simulator twice per unit.
 if (FALSE) { # \dontrun{
 f <- apsim_example("Wheat")

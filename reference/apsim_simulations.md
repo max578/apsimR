@@ -1,8 +1,6 @@
 # List the simulation names in an `apsim_sim`
 
-Walks the model tree and returns the `Name` of every
-`Models.Core.Simulation` node. Needs no simulator (it reads the parsed
-JSON).
+Returns the names of the simulations in the file. Needs no simulator.
 
 ## Usage
 
@@ -24,7 +22,7 @@ A character vector of simulation names (possibly empty).
 
 ``` r
 if (FALSE) { # apsimR::apsim_available()
-f <- system.file("extdata", "Wheat.apsimx", package = "apsimR")
-if (nzchar(f)) apsim_simulations(apsim_sim(f))
+f <- apsim_example("Wheat")
+if (!is.na(f)) apsim_simulations(apsim_sim(f))
 }
 ```
