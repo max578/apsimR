@@ -31,21 +31,18 @@ values, and \code{metadata$verdict} the performance grade.
 }
 \description{
 Pairs predicted with observed values and reports goodness-of-fit metrics plus a
-typed performance verdict. \code{predicted} may be an \code{\link[=apsim_predict]{apsim_predict()}} manifest, a
+grade of the performance. \code{predicted} may be an \code{\link[=apsim_predict]{apsim_predict()}} manifest, a
 \code{data.frame}, or a numeric vector; \code{observed} a \code{data.frame} or numeric vector.
 When both are data frames and \code{by} is given, they are joined on that key
 (matching simulated and observed rows by, say, date) before scoring; otherwise
 the two columns are paired by position and must be equal length.
 }
-\section{Verdict caveat}{
- The typed grade in \code{metadata$verdict} reads on
-Nash-Sutcliffe efficiency (NSE) alone. The bands are those of Moriasi et
-al. (2007) \verb{[unverified against the source paper]}, derived for monthly
-watershed and streamflow simulations, not paddock-scale crop yield; that
-paper's own recommendation is a joint reading of NSE with \code{rsr} and
-\code{pbias} (both already reported in \code{params}), not NSE on its own. Treat the
-grade as a diagnostic starting point, and read all three metrics before
-trusting it.
+\section{The grade}{
+ \code{metadata$verdict} is based on the Nash-Sutcliffe efficiency
+(NSE) alone: above 0.75 very good, above 0.65 good, above 0.50 satisfactory.
+Moriasi et al. (2007) set these limits for monthly streamflow, not for crop
+yield, and advise reading NSE together with \code{rsr} and \code{pbias}, which are in
+\code{params}.
 }
 
 \examples{

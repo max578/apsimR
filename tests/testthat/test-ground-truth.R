@@ -55,10 +55,13 @@ test_that("units that fail to produce both outcomes are dropped", {
     y[5L] <- NA_real_   # treated block, first unit (rows 5..8 are treated)
     y
   }
-  gr <- apsimR:::.apsim_osse(flaky, "T", control = 0, treated = 10,
-                            units = units, target = NULL, assignment = "random",
-                            prob = 0.5, confounder = NULL, confound_strength = 1,
-                            seed = 1L)
+  expect_warning(
+    gr <- apsimR:::.apsim_osse(flaky, "T", control = 0, treated = 10,
+                              units = units, target = NULL,
+                              assignment = "random", prob = 0.5,
+                              confounder = NULL, confound_strength = 1,
+                              seed = 1L),
+    "1 of 4 units failed")
   expect_equal(nrow(gr@observed), 3L)
 })
 

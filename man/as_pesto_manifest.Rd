@@ -2,7 +2,7 @@
 % Please edit documentation in R/manifest.R
 \name{as_pesto_manifest}
 \alias{as_pesto_manifest}
-\title{Bridge an \code{apsim_manifest} to a PESTO ensemble manifest}
+\title{Convert a calibration to a PESTO result}
 \usage{
 as_pesto_manifest(x)
 }
@@ -11,39 +11,24 @@ as_pesto_manifest(x)
 }
 \value{
 A \code{PESTO::pesto_ensemble_manifest}, or an \code{apsim_abstention} with
-reason \code{"runtime_unavailable"} (PESTO absent) or \code{"feature_unsupported"}
-(the payload is not an ensemble inversion).
+reason \code{"runtime_unavailable"} (PESTO is not installed) or
+\code{"feature_unsupported"} (the result has no ensemble).
 }
 \description{
-Converts to PESTO's \code{pesto_ensemble_manifest} S7 object (the orchestra's C2
-contract) so an APSIM inversion result can be consumed by the
-PESTO / kernR / flexyBayes stack.
-}
-\details{
-PESTO's contract is an \emph{ensemble} contract, and the bridge respects that
-rather than forcing every payload through it. It requires two things, both
-read from the installed PESTO (0.10.1 at the time of writing) rather than
-assumed: a method tag drawn from PESTO's own enum, and a parameter ensemble
-whose rows align one-for-one with a simulated-observation ensemble. Exactly
-one apsimR result satisfies that -- the posterior ensemble from
-\code{\link[=apsim_calibrate]{apsim_calibrate()}}'s \code{ies} backend, which PESTO's own ensemble smoother
-produced. Every other apsimR result (a prediction, a screening table, an
-emulator, a validation verdict) is not an ensemble inversion, so the bridge
-returns a \code{feature_unsupported} \code{\link[=apsim_abstention]{apsim_abstention()}} naming the reason
-instead of a manifest whose slots would have to be invented. Those results
-compose through \code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}}, the federation's general contract.
-
-The bridged manifest is re-hashed with PESTO's own payload recipe, so
-\code{PESTO::verify_manifest()} verifies it; apsimR's own hash is kept in the
-bridge's provenance chain through the source manifest.
+Converts the result of \code{\link[=apsim_calibrate]{apsim_calibrate()}} with \code{backend = "ies"} to the
+\code{pesto_ensemble_manifest} of the PESTO package, so that PESTO's own functions
+can work on it. Such a result holds an ensemble of parameter sets and, row by
+row, the output simulated with each, which is what PESTO needs. Other apsimR
+results have no such ensemble; for them the function returns an
+\code{\link[=apsim_abstention]{apsim_abstention()}}, and \code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}} is the way to pass them on.
 }
 \examples{
 \dontshow{if (requireNamespace("PESTO", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-# A prediction is not an ensemble inversion, so the bridge declines.
+# A prediction has no ensemble, so this returns an abstention.
 as_pesto_manifest(apsim_manifest("predictions", "apsim:predict",
                                  outputs = data.frame(Yield = 3.8)))
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}} for the general orchestra contract.
+\code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}}
 }

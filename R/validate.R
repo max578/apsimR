@@ -115,7 +115,7 @@
 #' Validate simulated output against observations
 #'
 #' Pairs predicted with observed values and reports goodness-of-fit metrics plus a
-#' typed performance verdict. `predicted` may be an [apsim_predict()] manifest, a
+#' grade of the performance. `predicted` may be an [apsim_predict()] manifest, a
 #' `data.frame`, or a numeric vector; `observed` a `data.frame` or numeric vector.
 #' When both are data frames and `by` is given, they are joined on that key
 #' (matching simulated and observed rows by, say, date) before scoring; otherwise
@@ -133,14 +133,11 @@
 #'   holds the one-row metrics table, `outputs` the paired observed/predicted
 #'   values, and `metadata$verdict` the performance grade.
 #'
-#' @section Verdict caveat: The typed grade in `metadata$verdict` reads on
-#'   Nash-Sutcliffe efficiency (NSE) alone. The bands are those of Moriasi et
-#'   al. (2007) `[unverified against the source paper]`, derived for monthly
-#'   watershed and streamflow simulations, not paddock-scale crop yield; that
-#'   paper's own recommendation is a joint reading of NSE with `rsr` and
-#'   `pbias` (both already reported in `params`), not NSE on its own. Treat the
-#'   grade as a diagnostic starting point, and read all three metrics before
-#'   trusting it.
+#' @section The grade: `metadata$verdict` is based on the Nash-Sutcliffe efficiency
+#'   (NSE) alone: above 0.75 very good, above 0.65 good, above 0.50 satisfactory.
+#'   Moriasi et al. (2007) set these limits for monthly streamflow, not for crop
+#'   yield, and advise reading NSE together with `rsr` and `pbias`, which are in
+#'   `params`.
 #'
 #' @references Moriasi, D. N. et al. (2007) Model evaluation guidelines for
 #'   systematic quantification of accuracy in watershed simulations.

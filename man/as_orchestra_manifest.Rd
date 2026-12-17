@@ -2,7 +2,7 @@
 % Please edit documentation in R/orchestra_manifest.R
 \name{as_orchestra_manifest}
 \alias{as_orchestra_manifest}
-\title{Emit an apsimR result as an orchestra manifest}
+\title{Convert an apsimR result to the common result format}
 \usage{
 as_orchestra_manifest(x, ...)
 }
@@ -10,26 +10,19 @@ as_orchestra_manifest(x, ...)
 \item{x}{An \code{\link[=apsim_manifest]{apsim_manifest()}} object.}
 
 \item{...}{Method-specific arguments. The \code{\link[=apsim_manifest]{apsim_manifest()}} method accepts
-\code{run_id}, an optional character run identifier; when omitted a content hash
-is derived, so two identical results get the same identifier.}
+\code{run_id}, an optional name for the run. By default the name is made from the
+contents, so two identical results get the same one.}
 }
 \value{
 An \code{orchestra_manifest} S7 object.
 }
 \description{
-The federation's emit and adapt generic. The \code{\link[=apsim_manifest]{apsim_manifest()}} method lifts
-any apsimR result into the shared contract: the apsimR target is mapped onto
-the contract's target enum (a sensitivity table is a statement about
-parameters, an emulator and a validation are statements about predictions),
-the assimilation context of an ensemble result is carried into the contract's
-\code{weights} and \code{obs_target} slots, and a validation verdict is lifted into the
-typed \code{summary} rather than left buried in metadata.
-}
-\details{
-Nothing is discarded: the original apsimR target, the APSIM build that
-produced the result and apsimR's own payload hash all ride in \code{metadata}, so
-a consumer can trace a contract manifest back to the apsimR result it came
-from.
+Turns the result of any apsimR analysis into an \code{\link[=orchestra_manifest]{orchestra_manifest()}}, which
+the other packages of the Crop Analytics Orchestra read, for example decideR.
+A sensitivity analysis is stored as a result about parameters; an emulator or
+a validation as a result about predictions, with the validation grade in
+\code{summary}. The observations and weights of a calibration are kept. The
+\code{metadata} records which apsimR result it came from and the APSIM version.
 }
 \examples{
 m <- apsim_manifest("validation", "apsim:validate",

@@ -30,6 +30,7 @@ apsim_ground_truth_result <- S7::new_class(
     observed = S7::class_data.frame,
     truth = S7::class_list,
     assignment = S7::class_character,
+    failed = S7::new_property(S7::class_data.frame, default = quote(data.frame())),
     apsim_version = S7::new_property(S7::class_character, default = NA_character_),
     emitter_version = S7::new_property(S7::class_character, default = NA_character_),
     seed = S7::new_property(S7::class_integer, default = NA_integer_)
@@ -38,16 +39,17 @@ apsim_ground_truth_result <- S7::new_class(
 
 # --- OSSE generator ----------------------------------------------------------
 
-#' Generate a known-causal-structure dataset from APSIM (an OSSE)
+#' Simulate data in which the true treatment effect is known
 #'
 #' Runs each unit under a control and a treatment value of `treatment` -- so both
 #' potential outcomes are known -- then assigns each unit to treatment or control
 #' and reveals the corresponding outcome, producing a dataset whose true effects
 #' are recorded. Each unit is one row of `units`, whose columns are further APSIM
-#' node paths defining that unit's context (the heterogeneity, and the source of
-#' confounding). The result is the test-bench for a causal member: hand it the
-#' observed `(covariates, W, Y)` and compare its estimate to the recorded average
-#' treatment effect.
+#' node paths, such as sowing density; they make the units differ, and one of them
+#' can drive who is treated. Use the result to test a method of causal inference:
+#' give it the observed `(covariates, W, Y)` and compare its estimate with the
+#' recorded average treatment effect. Such a study is known as an observing system
+#' simulation experiment (OSSE).
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param treatment Character APSIM node path of the intervened parameter.
@@ -68,13 +70,22 @@ apsim_ground_truth_result <- S7::new_class(
 #' @param confound_strength Numeric logistic coefficient on the standardised
 #'   confounder (larger means stronger confounding).
 #' @param report Character report-table name, or `NULL` for the first report.
+#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of units that may be
+#'   lost to failed simulator runs. With fewer the units are left out, with a warning;
+#'   with more, the function abstains.
 #' @param seed Optional integer RNG seed (assignment reproducibility).
+#'
+#' @section Failed runs:
+#' A run fails when the simulator stops, or its output is missing or not finite.
+#' Failed runs are never filled in. A unit needs both of its runs; one that lost
+#' either is left out and listed in the `failed` property. The recorded average
+#' effect is then the truth for the units that remain.
 #'
 #' @returns An `apsim_ground_truth_result`, or an [apsim_abstention()] when the
 #'   simulator is unavailable.
 #'
 #' @examplesIf apsimR::apsim_available()
-#' # An OSSE varying sowing population (the unit covariate) under two N rates,
+#' # Units differ in sowing population and get one of two nitrogen rates,
 #' # with treatment confounded by population. Runs the simulator twice per unit.
 #' \dontrun{
 #' f <- apsim_example("Wheat")
@@ -93,8 +104,9 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
                                assignment = c("random", "confounded"),
                                prob = 0.5, confounder = NULL,
                                confound_strength = 1, report = NULL,
-                               seed = NULL) {
+                               max_fail_frac = 0.1, seed = NULL) {
   assignment <- match.arg(assignment)
+  max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   treatment <- as.character(treatment)
   if (!is.data.frame(units) || !ncol(units) || !nrow(units)) {
     stop("`units` must be a data.frame with at least one column and one row.",
@@ -115,7 +127,7 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
     return(fm)
   }
   .apsim_osse(fm, treatment, control, treated, units, target, assignment, prob,
-              confounder, confound_strength, seed)
+              confounder, confound_strength, seed, max_fail_frac)
 }
 
 # --- design core + print -----------------------------------------------------
@@ -134,7 +146,8 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
 #' @noRd
 #' @keywords internal
 .apsim_osse <- function(fm, treatment, control, treated, units, target,
-                        assignment, prob, confounder, confound_strength, seed) {
+                        assignment, prob, confounder, confound_strength, seed,
+                        max_fail_frac = 1) {
   # Both potential outcomes for every unit: a control block and a treated block,
   # evaluated in one forward call (one APSIM run per row).
   covar <- as.matrix(units)
@@ -155,6 +168,14 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
               sum(complete), nu),
       scope = "apsim_ground_truth"))
   }
+  judged <- .apsim_judge_failures(
+    sum(!complete), nu, max_fail_frac, "units",
+    "the true effect is that of the rest",
+    cause = stats::na.omit(attr(obs, "failures")), scope = "apsim_ground_truth")
+  if (!is.null(judged)) {
+    return(judged)
+  }
+  failed <- units[!complete, , drop = FALSE]
   units <- units[complete, , drop = FALSE]
   y0 <- y0[complete]
   y1 <- y1[complete]
@@ -186,7 +207,7 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
     truth = list(Y0 = y0, Y1 = y1, ite = ite, ate = ate,
                  propensity = propensity, naive_diff = naive_diff,
                  confounding_bias = naive_diff - ate),
-    assignment = assignment,
+    assignment = assignment, failed = failed,
     apsim_version = apsim_version(),
     emitter_version = as.character(utils::packageVersion("apsimR")),
     seed = if (is.null(seed)) NA_integer_ else as.integer(seed))
@@ -198,6 +219,10 @@ S7::`method<-`(print, apsim_ground_truth_result, value = function(x, ...) {
   cat(sprintf("  treatment:  %s\n", x@treatment))
   cat(sprintf("  assignment: %s\n", x@assignment))
   cat(sprintf("  units:      %d\n", nrow(x@observed)))
+  if (nrow(x@failed)) {
+    cat(sprintf("  failed:     %d of %d\n", nrow(x@failed),
+                nrow(x@failed) + nrow(x@observed)))
+  }
   cat(sprintf("  true ATE:   %.4g\n", tr$ate))
   if (!is.na(tr$naive_diff)) {
     cat(sprintf("  naive diff: %.4g (confounding bias %.4g)\n",

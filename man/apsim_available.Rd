@@ -12,7 +12,7 @@ A single logical.
 \description{
 Reports whether a runnable \code{Models} executable has been found (by
 \code{\link[=apsim_configure]{apsim_configure()}} or auto-discovery). When this is \code{FALSE}, the
-simulator-dependent verbs return an \code{\link[=apsim_abstention]{apsim_abstention()}} rather than running.
+functions that need the simulator return an \code{\link[=apsim_abstention]{apsim_abstention()}}.
 }
 \examples{
 if (apsim_available()) {

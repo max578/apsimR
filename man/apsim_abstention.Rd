@@ -2,7 +2,7 @@
 % Please edit documentation in R/abstention.R
 \name{apsim_abstention}
 \alias{apsim_abstention}
-\title{Construct a typed abstention}
+\title{The result when APSIM could not be run}
 \usage{
 apsim_abstention(reason, detail = NA_character_, scope = "call")
 }
@@ -21,10 +21,9 @@ An object of class \code{"apsim_abstention"}: a list with \code{reason},
 \code{detail}, \code{scope} and \code{abstained = TRUE}.
 }
 \description{
-Returns a small classed object signalling that a simulator-dependent operation
-could not be performed, with a machine-readable reason. Used in place of an
-error so that callers (and the orchestration layer) can branch on a refusal
-rather than catch an exception.
+Functions that need APSIM return this object when it is not installed or a run
+fails. It says why, and a script can test for it with \code{\link[=is_apsim_abstention]{is_apsim_abstention()}}
+instead of catching an error.
 }
 \examples{
 a <- apsim_abstention("runtime_unavailable", "no Models executable found")

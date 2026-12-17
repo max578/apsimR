@@ -116,6 +116,17 @@ test_that("a run the server reports as failed abstains with its message", {
   expect_identical(out$detail, "Simulation Wheat failed")
 })
 
+test_that("the known fault of APSIM's server is named, with the way round it", {
+  p <- server_pair()
+  on.exit(close_pair(p), add = TRUE)
+  peer_send(p$peer, c(enc_str("ACK"), enc_str("ACK"),
+                      enc_str("Sequence contains no matching element")))
+  out <- apsim_run(p$server)
+  expect_match(out$detail, "known fault of APSIM 2026.5")
+  expect_match(out$detail, "apsim_predict()", fixed = TRUE)
+  expect_match(out$detail, "Sequence contains no matching element")
+})
+
 test_that("a reply other than ACK is an error that quotes it", {
   p <- server_pair()
   on.exit(close_pair(p), add = TRUE)

@@ -17,6 +17,7 @@ apsim_sensitivity(
   sobol_n = 100L,
   nboot = 100L,
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 }
@@ -46,6 +47,10 @@ identifying the output (see \code{\link[=apsim_forward_model]{apsim_forward_mode
 
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 
+\item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of failed simulator
+runs to accept. With fewer failures the runs are left out, with a warning;
+with more, the function abstains.}
+
 \item{seed}{Optional integer RNG seed.}
 }
 \value{
@@ -59,8 +64,20 @@ over the box \verb{[lower, upper]}. Morris screening (default) ranks the factors
 mean absolute elementary effect (\code{mu_star}) and flags interaction / non-linearity
 (\code{sigma}) cheaply; the Sobol-Jansen method decomposes the output variance into
 first-order (\code{S}) and total (\code{T}) indices at a higher run cost. The two stages
-use the \code{sensitivity} package over the same forward model as the other verbs.
+use the \code{sensitivity} package over \code{\link[=apsim_forward_model]{apsim_forward_model()}}.
 }
+\section{Failed runs}{
+
+A run fails when the simulator stops, or its output is missing or not finite.
+Failed runs are never filled in. A Morris trajectory or a Sobol
+base row that contains one is left out whole, which leaves the other effects
+exact. The result's \code{metadata} counts the failures (\code{n_failures}), lists the
+settings that failed (\code{failed}) and says how many trajectories
+(\code{n_trajectories}) and base rows (\code{n_base}) were used. Failures are seldom
+spread at random: look at the settings before trusting the ranking, because it
+then describes only the part of the box where the simulator runs.
+}
+
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
 # Sensitivity analysis runs the simulator r(p + 1) times, so the example is

@@ -1,18 +1,10 @@
-# abstention.R -- the typed "I cannot answer" result.
-#
-# apsimR is standalone-functional: it loads and every verb exists with no APSIM
-# installed. When an entry point needs the simulator and it is absent (or a run
-# fails), the verb returns an `apsim_abstention` rather than erroring. This is the
-# orchestra's calibrated-abstention pattern -- a member that refuses cleanly when
-# its precondition fails, carrying a machine-readable reason a caller can branch
-# on, instead of a stack trace.
+# abstention.R -- the result of a function that could not run the simulator.
 
-#' Construct a typed abstention
+#' The result when APSIM could not be run
 #'
-#' Returns a small classed object signalling that a simulator-dependent operation
-#' could not be performed, with a machine-readable reason. Used in place of an
-#' error so that callers (and the orchestration layer) can branch on a refusal
-#' rather than catch an exception.
+#' Functions that need APSIM return this object when it is not installed or a run
+#' fails. It says why, and a script can test for it with [is_apsim_abstention()]
+#' instead of catching an error.
 #'
 #' @param reason Character scalar reason code. One of `"runtime_unavailable"`
 #'   (no `Models` executable or .NET runtime found), `"run_failed"` (the

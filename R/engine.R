@@ -101,7 +101,7 @@ apsim_configure <- function(models = NULL, server = NULL, dotnet_root = NULL) {
 #'
 #' Reports whether a runnable `Models` executable has been found (by
 #' [apsim_configure()] or auto-discovery). When this is `FALSE`, the
-#' simulator-dependent verbs return an [apsim_abstention()] rather than running.
+#' functions that need the simulator return an [apsim_abstention()].
 #'
 #' @returns A single logical.
 #'
@@ -215,7 +215,103 @@ apsim_version <- function() {
       }
     }
   }, add = TRUE)
-  system(paste(args, collapse = " "), intern = TRUE, ignore.stderr = FALSE)
+  # A failed run is reported by the caller, from the `status` of the result.
+  withCallingHandlers(
+    system(paste(args, collapse = " "), intern = TRUE, ignore.stderr = FALSE),
+    warning = function(w) {
+      if (grepl("had status", conditionMessage(w), fixed = TRUE)) {
+        invokeRestart("muffleWarning")
+      }
+    })
+}
+
+#' Copy a simulation file, keeping its references to other files alive
+#'
+#' The simulator runs on a copy in a scratch directory. APSIM looks up a file
+#' named by a relative path (weather, observations, constants) from the directory
+#' of the `.apsimx` file, so in the copy every such name is replaced by the
+#' absolute path of the file it stands for. Only names of files that exist beside
+#' the original are changed; a file without any is copied byte for byte.
+#'
+#' @param file Character path to the `.apsimx` file.
+#' @param dest Character path of the copy.
+#' @returns `TRUE` when the copy was written.
+#' @noRd
+#' @keywords internal
+.apsim_stage <- function(file, dest) {
+  if (!file.copy(file, dest, overwrite = TRUE)) {
+    return(FALSE)
+  }
+  bytes <- readBin(file, "raw", file.size(file))
+  text <- rawToChar(bytes)
+  # Every JSON string, long code blocks included, so that the quotes stay paired.
+  hit <- gregexpr('"(?:[^"\\\\]++|\\\\.)*+"', text, perl = TRUE,
+                  useBytes = TRUE)[[1L]]
+  from <- as.integer(hit)
+  to <- from + attr(hit, "match.length") - 1L
+  short <- from > 0L & to - from > 2L & to - from < 1000L
+  from <- from[short]
+  to <- to[short]
+  if (!length(from)) {
+    return(TRUE)
+  }
+  token <- vapply(seq_along(from), function(i) {
+    rawToChar(bytes[from[[i]]:to[[i]]])
+  }, character(1L))
+  known <- unique(token)
+  path <- vapply(known, .apsim_beside, character(1L), dir = dirname(file),
+                 USE.NAMES = FALSE)
+  path <- path[match(token, known)]
+  # A value, not a key, and not the name of a node.
+  swap <- which(!is.na(path))
+  swap <- swap[vapply(swap, function(i) {
+    ahead <- rawToChar(bytes[seq(to[[i]] + 1L, min(to[[i]] + 4L, length(bytes)))])
+    behind <- rawToChar(bytes[seq(max(from[[i]] - 12L, 1L),
+                                  max(from[[i]] - 1L, 1L))])
+    !grepl("^\\s*:", ahead, useBytes = TRUE) &&
+      !grepl("\"Name\"\\s*:\\s*$", behind, useBytes = TRUE)
+  }, logical(1L))]
+  if (!length(swap)) {
+    return(TRUE)
+  }
+  pieces <- vector("list", 2L * length(swap) + 1L)
+  done <- 0L
+  for (k in seq_along(swap)) {
+    i <- swap[[k]]
+    pieces[[2L * k - 1L]] <- bytes[seq_len(from[[i]] - 1L - done) + done]
+    pieces[[2L * k]] <- charToRaw(enc2utf8(as.character(
+      jsonlite::toJSON(path[[i]], auto_unbox = TRUE))))
+    done <- to[[i]]
+  }
+  pieces[[length(pieces)]] <- bytes[seq_len(length(bytes) - done) + done]
+  writeBin(do.call(c, pieces), dest)
+  TRUE
+}
+
+#' The absolute path of a file that a JSON string names relative to `dir`
+#'
+#' @param token Character: one JSON string with its quotes.
+#' @param dir Character directory of the simulation file.
+#' @returns The absolute path, or `NA_character_` when the string names no file
+#'   in `dir`. A weather file may be named without its `.met` ending.
+#' @noRd
+#' @keywords internal
+.apsim_beside <- function(token, dir) {
+  if (!grepl("[./\\\\]", token, useBytes = TRUE) ||
+      grepl("\\\\[nrt]|[\\[\\]<>|?*]", gsub("\\\\\\\\", "/", token, useBytes = TRUE),
+            perl = TRUE, useBytes = TRUE)) {
+    return(NA_character_)
+  }
+  name <- tryCatch(jsonlite::fromJSON(paste0("[", token, "]")),
+                   error = function(e) NA_character_)
+  name <- gsub("\\", "/", name, fixed = TRUE)
+  if (is.na(name) || !nzchar(name) || grepl("^(/|%|[A-Za-z]:)", name)) {
+    return(NA_character_)
+  }
+  full <- file.path(normalizePath(dir, winslash = "/"), name)
+  found <- (file.exists(full) && !dir.exists(full)) ||
+    (grepl("/", name, fixed = TRUE) && file.exists(paste0(full, ".met")))
+  if (found) full else NA_character_
 }
 
 #' Run an `.apsimx` file through the `Models` command line
@@ -251,7 +347,7 @@ apsim_version <- function() {
   rundir <- tempfile("apsimR_run_")
   dir.create(rundir)
   work <- file.path(rundir, basename(file))
-  file.copy(file, work, overwrite = TRUE)
+  .apsim_stage(file, work)
 
   args <- c(shQuote(rt$models), shQuote(work))
   if (!is.null(sim_names)) {
@@ -265,8 +361,7 @@ apsim_version <- function() {
   status <- attr(out, "status")
   if (!is.null(status) && status != 0L) {
     unlink(rundir, recursive = TRUE, force = TRUE)
-    return(apsim_abstention("run_failed",
-                            paste(utils::tail(out, 3L), collapse = " | ")))
+    return(apsim_abstention("run_failed", .apsim_failure_detail(out)))
   }
   db <- paste0(tools::file_path_sans_ext(work), ".db")
   if (!file.exists(db)) {

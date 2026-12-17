@@ -2,16 +2,16 @@
 % Please edit documentation in R/orchestra_manifest.R
 \name{orchestra_manifest}
 \alias{orchestra_manifest}
-\title{The orchestra manifest contract (apsimR-side implementation)}
+\title{The common result format of the Crop Analytics Orchestra}
 \value{
 An S7 object of class \code{orchestra_manifest}.
 }
 \description{
-A versioned, hashed, provenance-complete S7 result object, property-compatible
-with the federation's reference \code{orchestra_manifest} and carrying the same
-bare class identity, so any orchestra consumer reads an apsimR result without
-special casing. Build one from an \code{\link[=apsim_manifest]{apsim_manifest()}} with
-\code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}} rather than calling this constructor directly.
+apsimR is one of a set of R packages, the Crop Analytics Orchestra, that pass
+results to each other in one format, the \code{orchestra_manifest}. It holds the
+estimates or predictions, the method, the seed, the package that produced them
+and a hash of the contents. Build one with \code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}}; there is
+no need to call this constructor.
 }
 \seealso{
 \code{\link[=as_orchestra_manifest]{as_orchestra_manifest()}}, \code{\link[=verify_manifest]{verify_manifest()}}

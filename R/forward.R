@@ -75,7 +75,7 @@
 #' Applies the `parm_paths = values` edits and runs the file in a single
 #' `Models --apply` invocation (config: the edit lines followed by `run`),
 #' confined to `rundir`, then reduces the report with `observe`. Returns the named
-#' observation vector, or `NULL` on any failure (so the caller can record an `NA`
+#' observation vector, or an `apsim_failed_run` (so the caller can record an `NA`
 #' row rather than abort the whole ensemble).
 #'
 #' @param rt A resolved runtime list from [.apsim_resolve()].
@@ -86,7 +86,7 @@
 #' @param observe A report-reducing function (see [.apsim_observe_fn()]).
 #' @param report Character report-table name, or `NULL` for the first.
 #' @param checkpoint Character checkpoint name.
-#' @returns A named numeric vector, or `NULL`.
+#' @returns A named numeric vector, or an `apsim_failed_run` with the reason.
 #' @noRd
 #' @keywords internal
 .apsim_forward_eval <- function(rt, base_file, parm_paths, values, observe,
@@ -96,7 +96,7 @@
   on.exit(unlink(rundir, recursive = TRUE, force = TRUE), add = TRUE)
   work <- file.path(rundir, basename(base_file))
   if (!file.copy(base_file, work, overwrite = TRUE)) {
-    return(NULL)
+    return(.apsim_failed_run("the simulation file could not be copied"))
   }
   cfg <- file.path(rundir, "apply.txt")
   writeLines(c(sprintf("%s = %s", parm_paths,
@@ -108,20 +108,17 @@
                   error = function(e) NULL)
   status <- attr(out, "status")
   if (!is.null(status) && status != 0L) {
-    return(NULL)
+    return(.apsim_failed_run(.apsim_failure_detail(out)))
   }
   db <- paste0(tools::file_path_sans_ext(work), ".db")
   if (!file.exists(db)) {
-    return(NULL)
+    return(.apsim_failed_run("the run produced no .db DataStore"))
   }
-  report_df <- tryCatch(apsim_read(db, report = report, checkpoint = checkpoint),
-                        error = function(e) NULL)
-  if (is.null(report_df)) {
-    return(NULL)
-  }
-  obs <- tryCatch(observe(report_df), error = function(e) NULL)
-  if (is.null(obs) || !length(obs)) {
-    return(NULL)
+  obs <- tryCatch(
+    observe(apsim_read(db, report = report, checkpoint = checkpoint)),
+    error = function(e) .apsim_failed_run(conditionMessage(e)))
+  if (!length(obs)) {
+    return(.apsim_failed_run("`output` returned nothing"))
   }
   obs
 }
@@ -130,11 +127,12 @@
 
 #' Build an APSIM forward model
 #'
-#' Returns a closure of the orchestra-standard forward-model shape:
+#' Returns a function that runs APSIM for each row of a matrix of parameter values:
 #' `function(theta) -> obs`, where `theta` is an `nreal x npar` numeric matrix
 #' (one row per parameter realisation, columns aligned to `parm_paths`) and `obs`
 #' is an `nreal x nobs` numeric matrix. Each row is one APSIM run with the
-#' corresponding parameters substituted; failed runs become `NA` rows. The closure
+#' corresponding parameters substituted; failed runs become `NA` rows, and the
+#' result then has an attribute `"failures"` with the reason of each. The closure
 #' is what [apsim_calibrate()], [apsim_sensitivity()] and [apsim_emulate()] all
 #' evaluate, and it is directly accepted by `PESTO::pesto_ies_callback()` and by
 #' the `sensitivity` package's `model` argument.
@@ -197,8 +195,13 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
   function(theta) {
     theta <- .apsim_as_theta(theta, parm_paths)
     nreal <- nrow(theta)
+    stage <- tempfile("apsimR_stage_")
+    dir.create(stage)
+    on.exit(unlink(stage, recursive = TRUE, force = TRUE), add = TRUE)
+    staged <- file.path(stage, basename(base_file))
+    .apsim_stage(base_file, staged)
     eval_row <- function(i) {
-      .apsim_forward_eval(rt, base_file, parm_paths, theta[i, ], observe,
+      .apsim_forward_eval(rt, staged, parm_paths, theta[i, ], observe,
                           report, checkpoint)
     }
     rows <- if (cores > 1L && nreal > 1L && !.is_windows()) {
@@ -208,7 +211,9 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
       out <- parallel::mclapply(seq_len(nreal), eval_row,
                                 mc.cores = min(cores, nreal),
                                 mc.preschedule = FALSE)
-      lapply(out, function(r) if (inherits(r, "try-error")) NULL else r)
+      lapply(out, function(r) {
+        if (inherits(r, "try-error")) .apsim_failed_run(trimws(r[[1L]])) else r
+      })
     } else {
       lapply(seq_len(nreal), eval_row)
     }
@@ -239,27 +244,37 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 
 #' Bind a list of per-realisation observation vectors into a matrix
 #'
-#' Failed realisations (`NULL`) become rows of `NA`. The observation column names
-#' are taken from the first successful realisation.
+#' Failed realisations (`NULL` or `apsim_failed_run`) become rows of `NA`, and
+#' their reasons the attribute `"failures"`. The observation column names are
+#' taken from the first successful realisation.
 #'
-#' @param rows A list of named numeric vectors and/or `NULL`.
+#' @param rows A list of named numeric vectors, `apsim_failed_run`s or `NULL`.
 #' @returns An `nreal x nobs` numeric matrix.
 #' @noRd
 #' @keywords internal
 .apsim_bind_obs <- function(rows) {
-  ok <- Filter(Negate(is.null), rows)
+  failed <- vapply(rows, function(r) {
+    is.null(r) || inherits(r, "apsim_failed_run")
+  }, logical(1L))
+  why <- vapply(rows[failed], function(r) r$detail %||% NA_character_,
+                character(1L))
+  ok <- rows[!failed]
   if (!length(ok)) {
-    stop("every APSIM realisation failed; check the parameter paths and file.",
-         call. = FALSE)
+    first <- why[!is.na(why)]
+    stop(errorCondition(
+      paste0("every APSIM realisation failed; check the parameter paths and ",
+             "file.", if (length(first)) paste0(" First failure: ", first[[1L]])),
+      class = "apsimR_all_runs_failed"))
   }
   obs_names <- names(ok[[1L]])
   nobs <- length(obs_names)
   mat <- matrix(NA_real_, nrow = length(rows), ncol = nobs,
                 dimnames = list(NULL, obs_names))
-  for (i in seq_along(rows)) {
-    if (!is.null(rows[[i]])) {
-      mat[i, ] <- as.numeric(rows[[i]])[seq_len(nobs)]
-    }
+  for (i in which(!failed)) {
+    mat[i, ] <- as.numeric(rows[[i]])[seq_len(nobs)]
+  }
+  if (any(failed)) {
+    attr(mat, "failures") <- why
   }
   mat
 }

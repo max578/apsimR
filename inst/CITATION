@@ -6,7 +6,7 @@ citHeader("To cite apsimR in publications, please use:")
 
 bibentry(
   bibtype = "Manual",
-  title   = "{apsimR}: APSIM Next Generation as a Contract-Emitting Analysis Member",
+  title   = "{apsimR}: Run {APSIM} Next Generation and Analyse Its Output",
   author  = person(
     "Max", "Moldovan",
     email   = "max.moldovan@adelaide.edu.au",

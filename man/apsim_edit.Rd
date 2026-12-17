@@ -21,9 +21,9 @@ A new \code{apsim_sim} for the edited file, or an \code{apsim_abstention}.
 }
 \description{
 Writes an APSIM \code{--apply} config file from \code{edits} and runs the simulator's own
-editor, so the change is validated against the model schema rather than poked
-into raw JSON. Requires the simulator; returns an \code{\link[=apsim_abstention]{apsim_abstention()}} when it
-is absent.
+editor, so a wrong path or value is caught. In the edited file, names of other
+files that were relative to the original become absolute. Requires the simulator;
+returns an \code{\link[=apsim_abstention]{apsim_abstention()}} when it is absent.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

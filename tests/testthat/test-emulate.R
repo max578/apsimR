@@ -109,8 +109,10 @@ test_that("design runs that fail are dropped before fitting", {
     y[1L] <- NA_real_
     cbind(Yield = y)
   })
-  em <- apsim_emulate(apsimx_fixture(), "x", lower = 0, upper = 10,
-                      output = "Yield", n = 12L, design = "grid", seed = 1L)
+  expect_warning(
+    em <- apsim_emulate(apsimx_fixture(), "x", lower = 0, upper = 10,
+                        output = "Yield", n = 12L, design = "grid", seed = 1L),
+    "1 of 12 APSIM runs failed")
   expect_length(em@y, 11L)
 })
 

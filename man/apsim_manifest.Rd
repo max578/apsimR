@@ -2,7 +2,7 @@
 % Please edit documentation in R/manifest.R
 \name{apsim_manifest}
 \alias{apsim_manifest}
-\title{An APSIM result as a contract-emitting manifest}
+\title{The result of an apsimR analysis}
 \usage{
 apsim_manifest(
   inferential_target,
@@ -23,7 +23,7 @@ apsim_manifest(
 
 \item{outputs}{The simulated report (\code{data.frame}) or \code{NULL}.}
 
-\item{metadata}{A named list of auxiliary provenance.}
+\item{metadata}{A named list of further details, such as the settings used.}
 
 \item{seed}{Integer RNG seed (\code{NA} when none).}
 }
@@ -31,11 +31,11 @@ apsim_manifest(
 An \code{apsim_manifest} S7 object.
 }
 \description{
-The typed result every verb returns. \code{inferential_target} follows the
-orchestra contract enum (\code{"predictions"}, \code{"parameters"}); \code{params} carries a
-fitted-parameter table (empty for a pure prediction); \code{outputs} carries the
-simulated report; provenance pins the APSIM version, an integrity hash, and the
-seed.
+\code{\link[=apsim_predict]{apsim_predict()}}, \code{\link[=apsim_estimate]{apsim_estimate()}}, \code{\link[=apsim_calibrate]{apsim_calibrate()}},
+\code{\link[=apsim_sensitivity]{apsim_sensitivity()}} and \code{\link[=apsim_validate]{apsim_validate()}} all return this object. \code{params}
+holds the table of estimates (empty for a prediction) and \code{outputs} the
+simulated values. The object also records the APSIM version, the seed and a
+hash of its contents.
 }
 \examples{
 m <- apsim_manifest("parameters", "apsim:estimate:mitscherlich",

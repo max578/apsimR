@@ -8,8 +8,9 @@
 # effects for cheap screening (`r * (p + 1)` runs -- rank the factors, find the
 # negligible ones), and Sobol-Jansen variance decomposition for a quantitative
 # first-order / total-effect split (`n * (p + 2)` runs -- the precise but costly
-# follow-up). Failed simulator runs are mean-imputed and counted, never silently
-# dropped.
+# follow-up). A failed run takes its block with it: the trajectory (Morris) or the
+# base row (Sobol) it belongs to. Both estimators average over those blocks, so
+# the rest stay exact. The loss is warned about and recorded (see failures.R).
 
 # --- public entry point ------------------------------------------------------
 
@@ -20,7 +21,7 @@
 #' mean absolute elementary effect (`mu_star`) and flags interaction / non-linearity
 #' (`sigma`) cheaply; the Sobol-Jansen method decomposes the output variance into
 #' first-order (`S`) and total (`T`) indices at a higher run cost. The two stages
-#' use the `sensitivity` package over the same forward model as the other verbs.
+#' use the `sensitivity` package over [apsim_forward_model()].
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths (the factors).
@@ -36,7 +37,20 @@
 #' @param sobol_n Integer base sample size for Sobol (total runs `n * (p + 2)`).
 #' @param nboot Integer bootstrap replicates for Sobol confidence intervals.
 #' @param report Character report-table name, or `NULL` for the first report.
+#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of failed simulator
+#'   runs to accept. With fewer failures the runs are left out, with a warning;
+#'   with more, the function abstains.
 #' @param seed Optional integer RNG seed.
+#'
+#' @section Failed runs:
+#' A run fails when the simulator stops, or its output is missing or not finite.
+#' Failed runs are never filled in. A Morris trajectory or a Sobol
+#' base row that contains one is left out whole, which leaves the other effects
+#' exact. The result's `metadata` counts the failures (`n_failures`), lists the
+#' settings that failed (`failed`) and says how many trajectories
+#' (`n_trajectories`) and base rows (`n_base`) were used. Failures are seldom
+#' spread at random: look at the settings before trusting the ranking, because it
+#' then describes only the part of the box where the simulator runs.
 #'
 #' @returns An `apsim_manifest` with `inferential_target = "sensitivity"` whose
 #'   `params` holds one row per factor with the requested indices, or an
@@ -61,8 +75,10 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
                               method = c("morris", "sobol", "both"),
                               morris_r = 10L, morris_levels = 6L,
                               sobol_n = 100L, nboot = 100L,
-                              report = NULL, seed = NULL) {
+                              report = NULL, max_fail_frac = 0.1,
+                              seed = NULL) {
   method <- match.arg(method)
+  max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   parm_paths <- as.character(parm_paths)
   npar <- length(parm_paths)
   lower <- rep_len(as.numeric(lower), npar)
@@ -78,41 +94,74 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   if (is_apsim_abstention(fm)) {
     return(fm)
   }
-  failures <- new.env(parent = emptyenv())
-  failures$n <- 0L
   scalar_model <- function(x) {
     obs <- fm(x)
     col <- target %||% colnames(obs)[[1L]]
-    y <- obs[, col]
-    bad <- !is.finite(y)
-    failures$n <- failures$n + sum(bad)
-    if (any(bad)) {
-      y[bad] <- mean(y[!bad], na.rm = TRUE)
-    }
-    as.numeric(y)
+    structure(as.numeric(obs[, col]), failures = attr(obs, "failures"))
   }
 
-  indices <- vector("list", 0L)
-  total_runs <- 0L
-  if (method %in% c("morris", "both")) {
-    mo <- .apsim_sa_morris(scalar_model, parm_paths, lower, upper, morris_r,
-                           morris_levels)
-    indices$morris <- mo$indices
-    total_runs <- total_runs + mo$runs
-  }
-  if (method %in% c("sobol", "both")) {
-    so <- .apsim_sa_sobol(scalar_model, parm_paths, lower, upper, sobol_n, nboot)
-    indices$sobol <- so$indices
-    total_runs <- total_runs + so$runs
+  stages <- list(
+    morris = function() {
+      .apsim_sa_morris(scalar_model, parm_paths, lower, upper, morris_r,
+                       morris_levels)
+    },
+    sobol = function() {
+      .apsim_sa_sobol(scalar_model, parm_paths, lower, upper, sobol_n, nboot)
+    })
+  done <- list()
+  for (stage in if (method == "both") c("morris", "sobol") else method) {
+    res <- stages[[stage]]()
+    block <- if (stage == "morris") "trajectories" else "base rows"
+    if (is.null(res$indices)) {
+      return(apsim_abstention(
+        "run_failed",
+        sprintf("only %d of %d %s had no failed run; at least two are needed",
+                res$used, res$planned, block),
+        scope = "apsim_sensitivity"))
+    }
+    judged <- .apsim_judge_failures(
+      nrow(res$failed), res$runs, max_fail_frac, "APSIM runs",
+      sprintf("%d of %d %s were used", res$used, res$planned, block),
+      cause = res$cause, scope = "apsim_sensitivity")
+    if (!is.null(judged)) {
+      return(judged)
+    }
+    done[[stage]] <- res
   }
   params <- Reduce(function(a, b) merge(a, b, by = "parameter", sort = FALSE),
-                   indices)
+                   lapply(done, `[[`, "indices"))
+  failed <- do.call(rbind, unname(lapply(done, `[[`, "failed")))
 
   apsim_manifest(
     "sensitivity", paste0("apsim:sensitivity:", method), params = params,
-    metadata = list(method = method, target = target, n_runs = total_runs,
-                    n_failures = failures$n, parm_paths = parm_paths),
+    metadata = c(
+      list(method = method, target = target,
+           n_runs = sum(vapply(done, `[[`, integer(1L), "runs")),
+           n_failures = nrow(failed), failed = failed, parm_paths = parm_paths),
+      if (!is.null(done$morris)) list(n_trajectories = done$morris$used),
+      if (!is.null(done$sobol)) list(n_base = done$sobol$used)),
     seed = if (is.null(seed)) NA_integer_ else as.integer(seed))
+}
+
+# --- failed runs ---------------------------------------------------------------
+
+#' Find the blocks of a design that have no failed run
+#'
+#' @param y Numeric output, one value per run, not finite where the run failed.
+#' @param x The design, one row per run.
+#' @param block Integer block (trajectory or base row) of each run.
+#' @returns A list: `keep` (logical per run), `used` and `planned` (numbers of
+#'   blocks), `failed` (the settings that failed) and `cause`.
+#' @noRd
+#' @keywords internal
+.apsim_complete_blocks <- function(y, x, block) {
+  bad <- !is.finite(y)
+  keep <- !block %in% block[bad]
+  failed <- as.data.frame(x)[bad, , drop = FALSE]
+  row.names(failed) <- NULL
+  list(keep = keep, used = length(unique(block[keep])),
+       planned = length(unique(block)), failed = failed,
+       cause = stats::na.omit(attr(y, "failures")))
 }
 
 # --- Morris ------------------------------------------------------------------
@@ -128,15 +177,21 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
                   grid.jump = grid_jump),
     binf = lower, bsup = upper)
   y <- model(mo$X)
-  mo <- sensitivity::tell(mo, y)
-  ee <- mo$ee
-  indices <- data.frame(
-    parameter = parm_paths,
-    mu = apply(ee, 2L, mean),
-    mu_star = apply(ee, 2L, function(e) mean(abs(e))),
-    sigma = apply(ee, 2L, stats::sd),
-    row.names = NULL, check.names = FALSE)
-  list(indices = indices, runs = nrow(mo$X))
+  runs <- nrow(mo$X)
+  steps <- length(parm_paths) + 1L
+  found <- .apsim_complete_blocks(y, mo$X, rep(seq_len(runs %/% steps),
+                                              each = steps))
+  indices <- if (found$used >= 2L) {
+    mo$X <- mo$X[found$keep, , drop = FALSE]
+    mo <- sensitivity::tell(mo, as.numeric(y)[found$keep])
+    data.frame(
+      parameter = parm_paths,
+      mu = apply(mo$ee, 2L, mean),
+      mu_star = apply(mo$ee, 2L, function(e) mean(abs(e))),
+      sigma = apply(mo$ee, 2L, stats::sd),
+      row.names = NULL, check.names = FALSE)
+  }
+  c(list(indices = indices, runs = runs), found)
 }
 
 # --- Sobol -------------------------------------------------------------------
@@ -155,11 +210,19 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   so <- sensitivity::soboljansen(model = NULL, X1 = draw(), X2 = draw(),
                                  nboot = as.integer(nboot))
   y <- model(so$X)
-  so <- sensitivity::tell(so, y)
-  indices <- data.frame(
-    parameter = parm_paths,
-    S = so$S[["original"]],
-    T = so$T[["original"]],
-    row.names = NULL, check.names = FALSE)
-  list(indices = indices, runs = nrow(so$X))
+  runs <- nrow(so$X)
+  found <- .apsim_complete_blocks(y, so$X, rep(seq_len(n), times = runs %/% n))
+  indices <- if (found$used >= 2L) {
+    base <- found$keep[seq_len(n)]
+    so$X1 <- so$X1[base, , drop = FALSE]
+    so$X2 <- so$X2[base, , drop = FALSE]
+    so$X <- so$X[found$keep, , drop = FALSE]
+    so <- sensitivity::tell(so, as.numeric(y)[found$keep])
+    data.frame(
+      parameter = parm_paths,
+      S = so$S[["original"]],
+      T = so$T[["original"]],
+      row.names = NULL, check.names = FALSE)
+  }
+  c(list(indices = indices, runs = runs), found)
 }

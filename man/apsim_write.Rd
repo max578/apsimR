@@ -15,8 +15,9 @@ apsim_write(x, path = tempfile(fileext = ".apsimx"))
 Invisibly, the output path.
 }
 \description{
-Serialises the model tree to JSON. With no edits this is a faithful round-trip
-of the file \code{apsim_sim()} read. Needs no simulator.
+Writes the file that \code{apsim_sim()} read, unchanged. Needs no simulator. Names of
+other files, such as weather data, are written as they are: when they are
+relative, write to the folder of the original, or APSIM will not find them.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

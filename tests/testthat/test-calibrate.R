@@ -115,3 +115,123 @@ test_that("predictions without names are aligned by position", {
   pred <- apsimR:::.apsim_align_pred(c(1, 2), c(y = 1, z = 2))
   expect_identical(pred, c(y = 1, z = 2))
 })
+
+# The optimiser against a simulator that behaves as APSIM does: the output
+# moves in small jumps, so a tiny step of a parameter measures the jumps and not
+# the slope.
+jumpy_fm <- function(calls) {
+  function(theta) {
+    calls$n <- calls$n + nrow(as.matrix(theta))
+    x <- as.matrix(theta)[, 1L]
+    cbind(y = 1000 + 24 * x + 2 * sin(1e5 * x))
+  }
+}
+
+test_that("optim steps over the jumps of a simulator and finishes", {
+  calls <- new.env()
+  calls$n <- 0L
+  local_analytic_forward_model(jumpy_fm(calls))
+  m <- apsim_calibrate(apsimx_fixture(), "a", lower = 0, upper = 200,
+                       observed = c(y = 1000 + 24 * 60), output = "y",
+                       backend = "optim", seed = 1L)
+  expect_equal(m@params$a, 60, tolerance = 0.01)
+  expect_false(m@metadata$stopped_at_limit)
+  expect_identical(m@metadata$n_runs, calls$n)
+  expect_lt(calls$n, 100L)
+})
+
+test_that("an exact fit ends the search, and no setting is run twice", {
+  seen <- new.env()
+  fm <- function(theta) {
+    seen$theta <- rbind(seen$theta, as.matrix(theta))
+    analytic_fm(theta)
+  }
+  local_analytic_forward_model(fm)
+  expect_no_warning(
+    m <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 5,
+                         observed = c(y = 5), output = "y", obs_sd = 0.2,
+                         backend = "optim"))
+  expect_lt(nrow(seen$theta), 60L)
+  expect_identical(anyDuplicated(seen$theta), 0L)
+  expect_equal(2 * m@params$a + m@params$b, 5, tolerance = 1e-4)
+})
+
+test_that("the limit on runs stops the optimiser and keeps the best run", {
+  calls <- new.env()
+  calls$n <- 0L
+  calls$best <- Inf
+  fm <- function(theta) {
+    calls$n <- calls$n + 1L
+    y <- (theta[[1L]] - 3)^2 + (theta[[2L]] - 1)^2 + 1
+    calls$best <- min(calls$best, (y - 1)^2 / 0.01)
+    cbind(y = y)
+  }
+  local_analytic_forward_model(fm)
+  expect_warning(
+    m <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 50,
+                         observed = c(y = 1), output = "y", obs_sd = 0.1,
+                         backend = "optim", max_runs = 12L, seed = 1L),
+    "limit of 12 simulator runs")
+  expect_identical(calls$n, 12L)
+  expect_true(m@metadata$stopped_at_limit)
+  expect_identical(m@metadata$n_runs, 12L)
+  expect_identical(m@metadata$convergence, 1L)
+  expect_equal(m@metadata$objective, calls$best)
+})
+
+test_that("failed runs during an optimisation are counted and reported", {
+  fm <- function(theta) {
+    if (theta[[1L]] > 120) {
+      stop(errorCondition("every APSIM realisation failed",
+                          class = "apsimR_all_runs_failed"))
+    }
+    cbind(y = 10 * theta[[1L]])
+  }
+  local_analytic_forward_model(fm)
+  expect_warning(
+    m <- apsim_calibrate(apsimx_fixture(), "a", lower = 0, upper = 200,
+                         observed = c(y = 1190), output = "y", obs_sd = 1,
+                         backend = "optim", seed = 1L),
+    "APSIM runs failed")
+  expect_gt(m@metadata$n_failures, 0L)
+  expect_equal(m@params$a, 119, tolerance = 0.02)
+})
+
+test_that("an optimisation whose first run fails abstains", {
+  local_analytic_forward_model(function(theta) cbind(y = NA_real_))
+  ab <- apsim_calibrate(apsimx_fixture(), "a", lower = 0, upper = 1,
+                        observed = c(y = 1), output = "y", backend = "optim")
+  expect_true(is_apsim_abstention(ab))
+  expect_identical(ab$reason, "run_failed")
+  expect_match(ab$detail, "centre of the box")
+})
+
+test_that("the limit on runs is checked", {
+  for (bad in list(0, -1, 2.5, NA, c(5, 6), "a")) {
+    expect_error(apsim_calibrate(apsimx_fixture(), "a", 0, 1, c(y = 1), "y",
+                                 backend = "optim", max_runs = bad),
+                 "`max_runs`")
+  }
+})
+
+test_that("the ensemble smoother reports its failed runs, and abstains on many", {
+  skip_if_not_installed("PESTO")
+  flaky <- function(cut) {
+    function(theta) {
+      out <- analytic_fm(theta)
+      out[theta[, 1L] > cut, ] <- NA_real_
+      out
+    }
+  }
+  run <- function(cut) {
+    local_analytic_forward_model(flaky(cut))
+    apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 5,
+                    observed = c(y = 5), output = "y", obs_sd = 0.2,
+                    backend = "ies", n_real = 40L, noptmax = 2L, seed = 1L)
+  }
+  expect_warning(m <- run(4.8), "APSIM runs failed")
+  expect_gt(m@metadata$failure_rate, 0)
+  ab <- run(2)
+  expect_true(is_apsim_abstention(ab))
+  expect_match(ab$detail, "`max_fail_frac`")
+})

@@ -159,6 +159,21 @@
   out
 }
 
+# APSIM's own server fails on RUN when the simulation's store lies outside the
+# cloned simulation, as in every file shipped with APSIM 2026.5. The fault is in
+# APSIM; the message it sends says nothing to a user, so the advice is added here.
+.srv_explain <- function(detail) {
+  if (is.null(detail)) {
+    return("server closed the connection")
+  }
+  if (!grepl("Sequence contains no matching element", detail, fixed = TRUE)) {
+    return(detail)
+  }
+  paste0("the server of this APSIM version cannot run this file, a known fault ",
+         "of APSIM 2026.5. Use apsim_predict(), or apsim_forward_model() with ",
+         "`cores`. APSIM said: ", detail)
+}
+
 # --- process lifecycle -------------------------------------------------------
 
 # Find a free loopback TCP port by briefly holding a listening socket.
@@ -182,6 +197,10 @@
 #' [apsim_abstention()] when the server executable is unavailable.
 #'
 #' Always close the handle with `close()` to stop the server process.
+#'
+#' The server is part of APSIM. The one shipped with APSIM 2026.5 cannot run the
+#' usual simulation files; [apsim_run()] then returns an abstention that says so.
+#' [apsim_predict()] and [apsim_forward_model()] do not use the server.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param port Integer loopback port, or `NULL` (default) to pick a free one.
@@ -256,7 +275,7 @@ apsim_server <- function(sim, port = NULL, timeout = 30) {
       return(apsim_abstention(
         "run_failed",
         paste("apsim-server exited on start:",
-              paste(utils::tail(proc$read_error_lines(), 3L), collapse = " | ")),
+              .apsim_failure_detail(proc$read_error_lines())),
         scope = "apsim_server"))
     }
     con <- tryCatch(
@@ -324,7 +343,7 @@ apsim_run <- function(server, changes = NULL) {
   if (!identical(res, "FIN")) {
     return(apsim_abstention(
       "run_failed",
-      if (is.null(res)) "server closed the connection" else res,
+      .srv_explain(res),
       scope = "apsim_run"))
   }
   invisible(TRUE)

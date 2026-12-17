@@ -27,6 +27,10 @@ is the throughput path for calibration and uncertainty loops. Returns an
 }
 \details{
 Always close the handle with \code{close()} to stop the server process.
+
+The server is part of APSIM. The one shipped with APSIM 2026.5 cannot run the
+usual simulation files; \code{\link[=apsim_run]{apsim_run()}} then returns an abstention that says so.
+\code{\link[=apsim_predict]{apsim_predict()}} and \code{\link[=apsim_forward_model]{apsim_forward_model()}} do not use the server.
 }
 \examples{
 \donttest{

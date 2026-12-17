@@ -1,5 +1,28 @@
 # apsimR (development version)
 
+* Failed simulator runs are no longer filled in or dropped without a word.
+  `apsim_sensitivity()` used to replace the output of a failed run by the average
+  of the others; it now leaves out the trajectory or base row that the run belongs
+  to. `apsim_sensitivity()`, `apsim_emulate()`, `apsim_ground_truth()` and
+  `apsim_calibrate()` warn with the number of failures and the simulator's
+  message, and return an `apsim_abstention` when more than `max_fail_frac` (new
+  argument, default 0.1) of the runs are lost. The settings that failed are in
+  `metadata$failed` of a sensitivity analysis and in the `failed` property of an
+  emulator or a simulated treatment study.
+* `apsim_calibrate(backend = "optim")` now finishes. Its gradient steps were far
+  smaller than the jumps in APSIM's output, so it followed the jumps; they are now
+  1% of each parameter's range. It no longer runs a setting twice, and returns the
+  best run. `max_runs` (new argument, default 200) limits the number of runs. A
+  failed run no longer ends the calibration.
+* Weather and other files that a simulation file names by a relative path are
+  found in every run and after `apsim_edit()`.
+* When a run fails, the result gives the simulator's message and not the end of
+  its stack trace. `apsim_forward_model()` returns the messages of failed rows in
+  the attribute `"failures"`.
+* `apsim_run()` says when the server of APSIM 2026.5 cannot run a file, and what
+  to use instead.
+* Help pages, vignette and README are in plainer words, and the README says under
+  which licence APSIM itself comes.
 * Attaching the package prints a message: this is a development release, all
   exports are experimental, and it is not on CRAN.
 * `apsim_forward_model()` gains `cores`: with `cores > 1` the realisations run

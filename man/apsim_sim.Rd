@@ -2,7 +2,7 @@
 % Please edit documentation in R/apsim_sim.R
 \name{apsim_sim}
 \alias{apsim_sim}
-\title{A simulation file (\code{.apsimx}) as a typed object}
+\title{Read a simulation file (\code{.apsimx})}
 \usage{
 apsim_sim(file)
 }

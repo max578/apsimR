@@ -2,7 +2,7 @@
 % Please edit documentation in R/orchestra_manifest.R
 \name{manifest_summary}
 \alias{manifest_summary}
-\title{A typed home for a headline verdict}
+\title{Summary of a result in one word and a few numbers}
 \usage{
 manifest_summary(
   headline,
@@ -12,10 +12,9 @@ manifest_summary(
 )
 }
 \arguments{
-\item{headline}{Character scalar: the verdict itself, for example \code{"good"}.}
+\item{headline}{Character scalar: the verdict, for example \code{"good"}.}
 
-\item{abstained}{Logical scalar: did the emitter decline to stand behind the
-result?}
+\item{abstained}{Logical scalar: was no verdict given?}
 
 \item{metrics}{Named list of supporting numbers.}
 
@@ -25,14 +24,9 @@ result?}
 A \code{manifest_summary} list.
 }
 \description{
-A non-ensemble inference -- a validation verdict, a decision -- has no meaningful
-values for the ensemble payload slots and should not ride in \code{params} as a
-one-row pseudo-parameter table. The contract's optional \code{summary} slot carries
-the headline label, whether the emitter abstained, and the key metrics. It is
-integrity-hashed with the rest of the payload, so a tampered verdict is
-detected. The class and field names match the reference contract's
-\code{manifest_summary()} exactly, so a consumer reads an apsimR verdict with no
-special casing.
+Some results, such as a validation grade, are a verdict and not a table of
+estimates. This builds the \code{summary} part of an \code{orchestra_manifest} for them:
+the verdict, whether one was given at all, and the numbers behind it.
 }
 \examples{
 manifest_summary("good", metrics = list(nse = 0.82))

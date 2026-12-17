@@ -17,7 +17,9 @@ apsim_calibrate(
   n_real = 50L,
   noptmax = 4L,
   inflation = 0.8,
+  max_runs = 200L,
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 }
@@ -54,7 +56,15 @@ else \code{optim}), \code{"ies"}, or \code{"optim"}.}
 \item{inflation}{Numeric RTPS inflation strength in \verb{[0, 1]} for the \code{ies}
 backend (\code{0} disables it); guards against ensemble collapse.}
 
+\item{max_runs}{Integer: the largest number of simulator runs the \code{optim}
+backend may use. At the limit it stops, warns, and returns the best run so
+far. Each step needs \verb{2 p + 1} runs for \code{p} parameters. The \code{ies} backend
+uses about \code{n_real * (noptmax + 1)} runs and ignores this limit.}
+
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
+
+\item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of failed simulator
+runs the \code{ies} backend accepts. With fewer it warns; with more it abstains.}
 
 \item{seed}{Optional integer RNG seed (prior ensemble / reproducibility).}
 }
@@ -73,6 +83,17 @@ least-squares point estimate with no extra dependency. Several targets are
 calibrated jointly -- pass a named \code{observed} vector and, optionally, per-target
 \code{obs_sd} or \code{weights}.
 }
+\section{How the \code{optim} backend searches}{
+
+It starts at the centre of the box and works on parameters scaled to
+\verb{[0, 1]}, with gradient steps of 1\% of each range. The output of a simulator
+moves in small jumps, and a much smaller step would measure those jumps
+instead of the slope. No setting is run twice. The estimate is the best run. A failed
+run counts as a bad fit, is warned about, and never becomes the estimate; if
+the first run fails, the function abstains. The result's \code{metadata} gives
+\code{n_runs}, \code{n_failures} and \code{stopped_at_limit}.
+}
+
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
 # A calibration runs the simulator many times, so the example is wrapped in

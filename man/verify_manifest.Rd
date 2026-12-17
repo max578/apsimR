@@ -2,7 +2,7 @@
 % Please edit documentation in R/orchestra_manifest.R
 \name{verify_manifest}
 \alias{verify_manifest}
-\title{Verify an orchestra manifest's payload integrity}
+\title{Check that a result has not been changed}
 \usage{
 verify_manifest(m)
 }
@@ -13,10 +13,9 @@ verify_manifest(m)
 A list with a logical \code{ok} and a human-readable \code{message}.
 }
 \description{
-Recomputes the payload hash from the object's own load-bearing slots and
-compares it to the stored \code{data_hash}. A mismatch means the payload was
-modified after emission. Matches the reference contract's \code{verify_manifest()},
-so the check is symmetric across members.
+Computes the hash of an \code{orchestra_manifest} again and compares it with the
+one stored in it. They differ when the contents were changed after the object
+was made.
 }
 \examples{
 m <- apsim_manifest("predictions", "apsim:predict",

@@ -42,11 +42,12 @@ length-\code{npar} vector) returning an \verb{nreal x nobs} numeric matrix, or a
 \code{\link[=apsim_abstention]{apsim_abstention()}} when the simulator is unavailable.
 }
 \description{
-Returns a closure of the orchestra-standard forward-model shape:
+Returns a function that runs APSIM for each row of a matrix of parameter values:
 \verb{function(theta) -> obs}, where \code{theta} is an \verb{nreal x npar} numeric matrix
 (one row per parameter realisation, columns aligned to \code{parm_paths}) and \code{obs}
 is an \verb{nreal x nobs} numeric matrix. Each row is one APSIM run with the
-corresponding parameters substituted; failed runs become \code{NA} rows. The closure
+corresponding parameters substituted; failed runs become \code{NA} rows, and the
+result then has an attribute \code{"failures"} with the reason of each. The closure
 is what \code{\link[=apsim_calibrate]{apsim_calibrate()}}, \code{\link[=apsim_sensitivity]{apsim_sensitivity()}} and \code{\link[=apsim_emulate]{apsim_emulate()}} all
 evaluate, and it is directly accepted by \code{PESTO::pesto_ies_callback()} and by
 the \code{sensitivity} package's \code{model} argument.

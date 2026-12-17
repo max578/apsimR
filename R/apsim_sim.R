@@ -10,7 +10,7 @@
 
 # --- typed simulation handle -------------------------------------------------
 
-#' A simulation file (`.apsimx`) as a typed object
+#' Read a simulation file (`.apsimx`)
 #'
 #' Reads an `.apsimx` (JSON) file into an S7 object holding the absolute file
 #' path, the parsed model tree, and the APSIM version that produced it (or `NA`).
@@ -85,8 +85,9 @@ apsim_simulations <- function(x) {
 
 #' Write an `apsim_sim` back to an `.apsimx` file
 #'
-#' Serialises the model tree to JSON. With no edits this is a faithful round-trip
-#' of the file `apsim_sim()` read. Needs no simulator.
+#' Writes the file that `apsim_sim()` read, unchanged. Needs no simulator. Names of
+#' other files, such as weather data, are written as they are: when they are
+#' relative, write to the folder of the original, or APSIM will not find them.
 #'
 #' @param x An `apsim_sim` object.
 #' @param path Character output path. Defaults to a new temporary `.apsimx`.
@@ -107,9 +108,9 @@ apsim_write <- function(x, path = tempfile(fileext = ".apsimx")) {
 #' Apply `[Node].Property = value` edits through APSIM's validator
 #'
 #' Writes an APSIM `--apply` config file from `edits` and runs the simulator's own
-#' editor, so the change is validated against the model schema rather than poked
-#' into raw JSON. Requires the simulator; returns an [apsim_abstention()] when it
-#' is absent.
+#' editor, so a wrong path or value is caught. In the edited file, names of other
+#' files that were relative to the original become absolute. Requires the simulator;
+#' returns an [apsim_abstention()] when it is absent.
 #'
 #' @param x An `apsim_sim` object.
 #' @param edits A named character vector of edits, names being APSIM node paths
@@ -157,7 +158,7 @@ apsim_edit <- function(x, edits, path = tempfile(fileext = ".apsimx")) {
   dir.create(rundir)
   on.exit(unlink(rundir, recursive = TRUE, force = TRUE), add = TRUE)
   work <- file.path(rundir, basename(x@file))
-  if (!file.copy(x@file, work, overwrite = TRUE)) {
+  if (!.apsim_stage(x@file, work)) {
     return(apsim_abstention("run_failed",
                             "could not stage the source file for editing"))
   }
@@ -175,8 +176,7 @@ apsim_edit <- function(x, edits, path = tempfile(fileext = ".apsimx")) {
   status <- attr(out, "status")
   produced <- file.path(rundir, saved)
   if ((!is.null(status) && status != 0L) || !file.exists(produced)) {
-    return(apsim_abstention("run_failed",
-                            paste(utils::tail(out, 3L), collapse = " | ")))
+    return(apsim_abstention("run_failed", .apsim_failure_detail(out)))
   }
   if (!file.copy(produced, path, overwrite = TRUE)) {
     return(apsim_abstention("run_failed",

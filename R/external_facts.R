@@ -193,18 +193,17 @@
     stringsAsFactors = FALSE)
 }
 
-#' apsimR's external-authority (APSIM) fact registry
+#' What apsimR assumes about APSIM
 #'
-#' Enumerates the class-8 facts apsimR asserts about the APSIM simulator -- the
-#' DataStore SQLite schema, the `"Current"` checkpoint, report column names, and
-#' manager node paths -- with the oracle that grounds each and the date it was
-#' last diffed against a live APSIM install. A fact is *grounded* only when
-#' `verified_on` is a non-`NA` date; the DataStore-schema and report-column facts
-#' are grounded by the replayed-real-run oracle test, not by a skipped test.
+#' Lists the names inside APSIM that apsimR relies on: tables and columns of its
+#' output file, the `"Current"` checkpoint, report columns and paths of manager
+#' nodes. For each it gives the date on which the name was last checked against an
+#' installed APSIM. Useful when a new version of APSIM changes one of them.
 #'
-#' @return A `data.frame` with `fact_family`, `asserted_value`, `oracle_kind`,
-#'   `verified_on` (`Date`/`NA`), `evidence_path`, and a derived `grounding`
-#'   token (`"grounded"` / `"ungrounded"`).
+#' @return A `data.frame` with `fact_family`, `asserted_value`, `oracle_kind` (how
+#'   it was checked), `verified_on` (a date, or `NA` when never checked),
+#'   `evidence_path` (the test that checks it) and `grounding` (`"grounded"` or
+#'   `"ungrounded"`).
 #' @export
 #' @examples
 #' apsim_external_facts()
@@ -215,12 +214,10 @@ apsim_external_facts <- function() {
   dt
 }
 
-#' Grounding status summary for apsimR's external facts
+#' How many of apsimR's assumptions about APSIM were checked
 #'
-#' Collapses [apsim_external_facts()] to one row per fact family, so a caller
-#' can see at a glance which classes of APSIM
-#' fact are grounded by a replayed real run and which are still
-#' `"ungrounded"`.
+#' Counts the rows of [apsim_external_facts()] by `fact_family`: how many there
+#' are, how many were checked against an installed APSIM, and how many were not.
 #'
 #' @return A `data.frame` with one row per `fact_family`: `n_facts`,
 #'   `n_grounded`, `n_unverified`.
@@ -228,7 +225,7 @@ apsim_external_facts <- function() {
 #' @examples
 #' status <- apsim_fact_status()
 #' status
-#' # families with at least one unverified fact
+#' # families with a name that was never checked
 #' status[status$n_unverified > 0, ]
 #'
 #' @export

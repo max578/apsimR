@@ -96,20 +96,14 @@ MANIFEST_VERSION <- "2.0.0-draft"
 
 # --- typed verdict -----------------------------------------------------------
 
-#' A typed home for a headline verdict
+#' Summary of a result in one word and a few numbers
 #'
-#' A non-ensemble inference -- a validation verdict, a decision -- has no meaningful
-#' values for the ensemble payload slots and should not ride in `params` as a
-#' one-row pseudo-parameter table. The contract's optional `summary` slot carries
-#' the headline label, whether the emitter abstained, and the key metrics. It is
-#' integrity-hashed with the rest of the payload, so a tampered verdict is
-#' detected. The class and field names match the reference contract's
-#' `manifest_summary()` exactly, so a consumer reads an apsimR verdict with no
-#' special casing.
+#' Some results, such as a validation grade, are a verdict and not a table of
+#' estimates. This builds the `summary` part of an `orchestra_manifest` for them:
+#' the verdict, whether one was given at all, and the numbers behind it.
 #'
-#' @param headline Character scalar: the verdict itself, for example `"good"`.
-#' @param abstained Logical scalar: did the emitter decline to stand behind the
-#'   result?
+#' @param headline Character scalar: the verdict, for example `"good"`.
+#' @param abstained Logical scalar: was no verdict given?
 #' @param metrics Named list of supporting numbers.
 #' @param abstain_reason Character scalar reason when `abstained` is `TRUE`.
 #'
@@ -130,13 +124,13 @@ manifest_summary <- function(headline, abstained = FALSE, metrics = list(),
 
 # --- the contract class ------------------------------------------------------
 
-#' The orchestra manifest contract (apsimR-side implementation)
+#' The common result format of the Crop Analytics Orchestra
 #'
-#' A versioned, hashed, provenance-complete S7 result object, property-compatible
-#' with the federation's reference `orchestra_manifest` and carrying the same
-#' bare class identity, so any orchestra consumer reads an apsimR result without
-#' special casing. Build one from an [apsim_manifest()] with
-#' [as_orchestra_manifest()] rather than calling this constructor directly.
+#' apsimR is one of a set of R packages, the Crop Analytics Orchestra, that pass
+#' results to each other in one format, the `orchestra_manifest`. It holds the
+#' estimates or predictions, the method, the seed, the package that produced them
+#' and a hash of the contents. Build one with [as_orchestra_manifest()]; there is
+#' no need to call this constructor.
 #'
 #' @usage NULL
 #'
@@ -201,12 +195,11 @@ orchestra_manifest <- S7::new_class(
   }
 )
 
-#' Verify an orchestra manifest's payload integrity
+#' Check that a result has not been changed
 #'
-#' Recomputes the payload hash from the object's own load-bearing slots and
-#' compares it to the stored `data_hash`. A mismatch means the payload was
-#' modified after emission. Matches the reference contract's `verify_manifest()`,
-#' so the check is symmetric across members.
+#' Computes the hash of an `orchestra_manifest` again and compares it with the
+#' one stored in it. They differ when the contents were changed after the object
+#' was made.
 #'
 #' @param m An `orchestra_manifest` object.
 #'
@@ -252,25 +245,19 @@ S7::`method<-`(print, orchestra_manifest, value = function(x, ...) {
 
 # --- the emit generic --------------------------------------------------------
 
-#' Emit an apsimR result as an orchestra manifest
+#' Convert an apsimR result to the common result format
 #'
-#' The federation's emit and adapt generic. The [apsim_manifest()] method lifts
-#' any apsimR result into the shared contract: the apsimR target is mapped onto
-#' the contract's target enum (a sensitivity table is a statement about
-#' parameters, an emulator and a validation are statements about predictions),
-#' the assimilation context of an ensemble result is carried into the contract's
-#' `weights` and `obs_target` slots, and a validation verdict is lifted into the
-#' typed `summary` rather than left buried in metadata.
-#'
-#' Nothing is discarded: the original apsimR target, the APSIM build that
-#' produced the result and apsimR's own payload hash all ride in `metadata`, so
-#' a consumer can trace a contract manifest back to the apsimR result it came
-#' from.
+#' Turns the result of any apsimR analysis into an [orchestra_manifest()], which
+#' the other packages of the Crop Analytics Orchestra read, for example decideR.
+#' A sensitivity analysis is stored as a result about parameters; an emulator or
+#' a validation as a result about predictions, with the validation grade in
+#' `summary`. The observations and weights of a calibration are kept. The
+#' `metadata` records which apsimR result it came from and the APSIM version.
 #'
 #' @param x An [apsim_manifest()] object.
 #' @param ... Method-specific arguments. The [apsim_manifest()] method accepts
-#'   `run_id`, an optional character run identifier; when omitted a content hash
-#'   is derived, so two identical results get the same identifier.
+#'   `run_id`, an optional name for the run. By default the name is made from the
+#'   contents, so two identical results get the same one.
 #'
 #' @returns An `orchestra_manifest` S7 object.
 #'

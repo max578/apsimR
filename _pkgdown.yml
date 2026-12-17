@@ -6,8 +6,8 @@ template:
 reference:
 - title: Simulation files
   desc: >
-    Read an .apsimx file into a typed, round-trippable object, list its
-    simulations, write it back, and apply validated node-path edits.
+    Read an .apsimx file, list its simulations, change values in it, and
+    write it back.
   contents:
   - apsim_sim
   - apsim_simulations
@@ -16,8 +16,7 @@ reference:
 
 - title: Run and predict
   desc: >
-    Drive the simulator over a scenario design and read its outputs as a
-    contract-emitting ensemble.
+    Run the simulator, build a design of parameter values, and read the output.
   contents:
   - apsim_predict
   - apsim_design
@@ -26,17 +25,16 @@ reference:
 
 - title: Calibrate and estimate
   desc: >
-    Solve the inverse problem -- a bounded point estimate or a posterior
-    parameter ensemble -- and fit a mechanism to a simulated input grid.
+    Find the parameters that match observations, as one estimate or as an
+    ensemble, and fit a response curve to simulated output.
   contents:
   - apsim_calibrate
   - apsim_estimate
 
 - title: Sensitivity and emulation
   desc: >
-    Screen and decompose parameter influence (Morris, Sobol) and fit a
-    Gaussian-process surrogate of an expensive output with leave-one-out
-    diagnostics.
+    See which parameters matter (Morris, Sobol), and replace the simulator by a
+    fast Gaussian-process emulator with leave-one-out checks.
   contents:
   - apsim_sensitivity
   - apsim_emulate
@@ -44,23 +42,21 @@ reference:
 
 - title: Validate
   desc: >
-    Score simulated output against observations with goodness-of-fit metrics
-    and a typed verdict, and draw observed-versus-predicted.
+    Compare simulated with observed values, in numbers and in a plot.
   contents:
   - apsim_validate
   - apsim_validation_plot
 
-- title: Causal ground truth (OSSE)
+- title: Data with a known treatment effect
   desc: >
-    Turn the simulator into a known-causal-structure data factory: an
-    observing-system simulation experiment with both potential outcomes known.
+    Simulate each unit with and without the treatment, to test methods of
+    causal inference against the true effect.
   contents:
   - apsim_ground_truth
 
-- title: Contract manifest
+- title: Results, and passing them on
   desc: >
-    The versioned, provenance-complete result object and its bridge to the
-    'PESTO' ensemble-manifest contract.
+    The result object, and its conversion for other packages.
   contents:
   - apsim_manifest
   - as_pesto_manifest
@@ -69,10 +65,9 @@ reference:
   - verify_manifest
   - manifest_summary
 
-- title: Runtime and abstention
+- title: The installed simulator
   desc: >
-    Discover, configure and query the installed simulator; the typed refusal
-    returned when the runtime is absent.
+    Find and configure APSIM; what functions return when it cannot run.
   contents:
   - apsim_available
   - apsim_version
@@ -84,10 +79,10 @@ reference:
   - apsim_abstention
   - is_apsim_abstention
 
-- title: External-fact grounding
+- title: Assumptions about APSIM
   desc: >
-    The Independent-Oracle registry of the APSIM facts the package asserts and
-    the date each was last diffed against a live install.
+    The names inside APSIM that the package relies on, and when each was last
+    checked.
   contents:
   - apsim_external_facts
   - apsim_fact_status

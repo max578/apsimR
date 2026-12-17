@@ -26,19 +26,17 @@ test_that("Sobol-Jansen decomposes variance into first-order and total", {
   expect_true(all(so$indices$T >= so$indices$S - 0.05))
 })
 
-test_that("failed runs are mean-imputed and counted, not silently dropped", {
-  # A model that returns NA on its first call exercises the imputation path.
-  calls <- 0L
+test_that("a failed run takes its trajectory out of the Morris effects", {
   flaky <- function(x) {
-    calls <<- calls + 1L
     y <- analytic_model(x)
     y[1L] <- NA_real_
     y
   }
   set.seed(3)
-  expect_no_error(
-    apsimR:::.apsim_sa_morris(flaky, c("a", "b"), c(0, 0), c(5, 5),
-                              r = 4L, levels = 6L))
+  mo <- apsimR:::.apsim_sa_morris(flaky, c("a", "b"), c(0, 0), c(5, 5),
+                                  r = 4L, levels = 6L)
+  expect_identical(c(mo$used, mo$planned, mo$runs), c(3L, 4L, 12L))
+  expect_true(all(is.finite(mo$indices$mu_star)))
 })
 
 # Live sensitivity: skipped without APSIM.
@@ -100,9 +98,14 @@ test_that("both methods merge into one row per factor, failures counted", {
     out
   }
   local_linear_forward_model(flaky)
-  m <- apsim_sensitivity(apsimx_fixture(), c("a", "b"), lower = 0, upper = 5,
-                         output = "Yield", method = "both", morris_r = 4L,
-                         sobol_n = 50L, nboot = 0L, seed = 3L)
+  expect_warning(
+    expect_warning(
+      m <- apsim_sensitivity(apsimx_fixture(), c("a", "b"), lower = 0,
+                             upper = 5, output = "Yield", method = "both",
+                             morris_r = 4L, sobol_n = 50L, nboot = 0L,
+                             seed = 3L),
+      "3 of 4 trajectories"),
+    "49 of 50 base rows")
   expect_identical(m@params$parameter, c("a", "b"))
   expect_true(all(c("mu_star", "sigma", "S", "T") %in% names(m@params)))
   # one failed run in the Morris batch and one in the Sobol batch

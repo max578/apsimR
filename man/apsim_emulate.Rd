@@ -15,6 +15,7 @@ apsim_emulate(
   design = c("lhs", "grid", "random"),
   backend = c("exact", "pesto"),
   report = NULL,
+  max_fail_frac = 0.1,
   seed = NULL
 )
 }
@@ -42,6 +43,10 @@ marginal-likelihood-fitted ARD exact GP) or \code{"pesto"}.}
 
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 
+\item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of failed simulator
+runs to accept. With fewer failures the runs are left out, with a warning;
+with more, the function abstains.}
+
 \item{seed}{Optional integer RNG seed (design reproducibility).}
 }
 \value{
@@ -55,6 +60,14 @@ with leave-one-out diagnostics. The default \code{exact} backend needs no extra
 package; \code{pesto} uses PESTO's surrogate when installed. Predict at new
 parameters with \code{\link[=predict]{predict()}}.
 }
+\section{Failed runs}{
+
+A run fails when the simulator stops, or its output is missing or not finite.
+Failed runs are never filled in. The emulator is fitted to the rest, and its
+\code{failed} property lists the settings that failed. Do not predict near them: the
+emulator has seen nothing there.
+}
+
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}
 # Fitting an emulator runs the simulator at every design point, so the example

@@ -215,6 +215,7 @@ apsim_emulator <- S7::new_class(
     y = S7::class_numeric,
     gp = S7::class_any,
     loo = S7::class_list,
+    failed = S7::new_property(S7::class_data.frame, default = quote(data.frame())),
     apsim_version = S7::new_property(S7::class_character, default = NA_character_),
     emitter_version = S7::new_property(S7::class_character, default = NA_character_)
   )
@@ -242,7 +243,16 @@ apsim_emulator <- S7::new_class(
 #' @param backend Character: `"exact"` (default, dependency-free; a
 #'   marginal-likelihood-fitted ARD exact GP) or `"pesto"`.
 #' @param report Character report-table name, or `NULL` for the first report.
+#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of failed simulator
+#'   runs to accept. With fewer failures the runs are left out, with a warning;
+#'   with more, the function abstains.
 #' @param seed Optional integer RNG seed (design reproducibility).
+#'
+#' @section Failed runs:
+#' A run fails when the simulator stops, or its output is missing or not finite.
+#' Failed runs are never filled in. The emulator is fitted to the rest, and its
+#' `failed` property lists the settings that failed. Do not predict near them: the
+#' emulator has seen nothing there.
 #'
 #' @returns An `apsim_emulator`, or an [apsim_abstention()] when the simulator
 #'   (or, for `backend = "pesto"`, PESTO) is unavailable.
@@ -264,8 +274,9 @@ apsim_emulator <- S7::new_class(
 apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
                           n = 30L, design = c("lhs", "grid", "random"),
                           backend = c("exact", "pesto"), report = NULL,
-                          seed = NULL) {
+                          max_fail_frac = 0.1, seed = NULL) {
   design <- match.arg(design)
+  max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   backend <- match.arg(backend)
   parm_paths <- as.character(parm_paths)
   if (backend == "pesto" && !requireNamespace("PESTO", quietly = TRUE)) {
@@ -292,6 +303,14 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
               sum(keep), length(y)),
       scope = "apsim_emulate"))
   }
+  judged <- .apsim_judge_failures(
+    sum(!keep), length(y), max_fail_frac, "APSIM runs",
+    "the emulator was fitted to the rest",
+    cause = stats::na.omit(attr(obs, "failures")), scope = "apsim_emulate")
+  if (!is.null(judged)) {
+    return(judged)
+  }
+  failed <- as.data.frame(x[!keep, , drop = FALSE])
   x <- x[keep, , drop = FALSE]
   y <- y[keep]
 
@@ -302,7 +321,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   apsim_emulator(
     backend = backend, parm_paths = parm_paths,
     target = col, X = x, y = as.numeric(y), gp = gp, loo = loo,
-    apsim_version = apsim_version(),
+    failed = failed, apsim_version = apsim_version(),
     emitter_version = as.character(utils::packageVersion("apsimR")))
 }
 
@@ -326,6 +345,10 @@ S7::`method<-`(print, apsim_emulator, value = function(x, ...) {
   cat(sprintf("  inputs:  %s\n", paste(x@parm_paths, collapse = ", ")))
   cat(sprintf("  target:  %s\n", x@target))
   cat(sprintf("  design:  %d points\n", length(x@y)))
+  if (nrow(x@failed)) {
+    cat(sprintf("  failed:  %d of %d runs\n", nrow(x@failed),
+                nrow(x@failed) + length(x@y)))
+  }
   cat(sprintf("  LOO:     rmse %.4g | R2 %.3f | cover95 %.2f\n",
               x@loo$rmse, x@loo$r2, x@loo$coverage95))
   invisible(x)

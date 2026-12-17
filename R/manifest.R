@@ -1,4 +1,4 @@
-# manifest.R -- the contract-emitting result object.
+# manifest.R -- the result object of apsimR.
 #
 # Every apsimR verb returns an `apsim_manifest`: a typed, provenance-complete
 # result shaped like the orchestra's ensemble-manifest contract (params + outputs
@@ -9,20 +9,20 @@
 
 # --- manifest object ---------------------------------------------------------
 
-#' An APSIM result as a contract-emitting manifest
+#' The result of an apsimR analysis
 #'
-#' The typed result every verb returns. `inferential_target` follows the
-#' orchestra contract enum (`"predictions"`, `"parameters"`); `params` carries a
-#' fitted-parameter table (empty for a pure prediction); `outputs` carries the
-#' simulated report; provenance pins the APSIM version, an integrity hash, and the
-#' seed.
+#' [apsim_predict()], [apsim_estimate()], [apsim_calibrate()],
+#' [apsim_sensitivity()] and [apsim_validate()] all return this object. `params`
+#' holds the table of estimates (empty for a prediction) and `outputs` the
+#' simulated values. The object also records the APSIM version, the seed and a
+#' hash of its contents.
 #'
 #' @param inferential_target Character: `"predictions"`, `"parameters"`,
 #'   `"sensitivity"`, `"emulator"` or `"validation"`.
 #' @param method Character method tag, for example `"apsim:predict"`.
 #' @param params A `data.frame` of fitted parameters (default empty).
 #' @param outputs The simulated report (`data.frame`) or `NULL`.
-#' @param metadata A named list of auxiliary provenance.
+#' @param metadata A named list of further details, such as the settings used.
 #' @param seed Integer RNG seed (`NA` when none).
 #'
 #' @returns An `apsim_manifest` S7 object.
@@ -72,39 +72,25 @@ apsim_manifest <- S7::new_class(
 
 # --- PESTO bridge + print ----------------------------------------------------
 
-#' Bridge an `apsim_manifest` to a PESTO ensemble manifest
+#' Convert a calibration to a PESTO result
 #'
-#' Converts to PESTO's `pesto_ensemble_manifest` S7 object (the orchestra's C2
-#' contract) so an APSIM inversion result can be consumed by the
-#' PESTO / kernR / flexyBayes stack.
-#'
-#' PESTO's contract is an *ensemble* contract, and the bridge respects that
-#' rather than forcing every payload through it. It requires two things, both
-#' read from the installed PESTO (0.10.1 at the time of writing) rather than
-#' assumed: a method tag drawn from PESTO's own enum, and a parameter ensemble
-#' whose rows align one-for-one with a simulated-observation ensemble. Exactly
-#' one apsimR result satisfies that -- the posterior ensemble from
-#' [apsim_calibrate()]'s `ies` backend, which PESTO's own ensemble smoother
-#' produced. Every other apsimR result (a prediction, a screening table, an
-#' emulator, a validation verdict) is not an ensemble inversion, so the bridge
-#' returns a `feature_unsupported` [apsim_abstention()] naming the reason
-#' instead of a manifest whose slots would have to be invented. Those results
-#' compose through [as_orchestra_manifest()], the federation's general contract.
-#'
-#' The bridged manifest is re-hashed with PESTO's own payload recipe, so
-#' `PESTO::verify_manifest()` verifies it; apsimR's own hash is kept in the
-#' bridge's provenance chain through the source manifest.
+#' Converts the result of [apsim_calibrate()] with `backend = "ies"` to the
+#' `pesto_ensemble_manifest` of the PESTO package, so that PESTO's own functions
+#' can work on it. Such a result holds an ensemble of parameter sets and, row by
+#' row, the output simulated with each, which is what PESTO needs. Other apsimR
+#' results have no such ensemble; for them the function returns an
+#' [apsim_abstention()], and [as_orchestra_manifest()] is the way to pass them on.
 #'
 #' @param x An `apsim_manifest` object.
 #'
 #' @returns A `PESTO::pesto_ensemble_manifest`, or an `apsim_abstention` with
-#'   reason `"runtime_unavailable"` (PESTO absent) or `"feature_unsupported"`
-#'   (the payload is not an ensemble inversion).
+#'   reason `"runtime_unavailable"` (PESTO is not installed) or
+#'   `"feature_unsupported"` (the result has no ensemble).
 #'
-#' @seealso [as_orchestra_manifest()] for the general orchestra contract.
+#' @seealso [as_orchestra_manifest()]
 #'
 #' @examplesIf requireNamespace("PESTO", quietly = TRUE)
-#' # A prediction is not an ensemble inversion, so the bridge declines.
+#' # A prediction has no ensemble, so this returns an abstention.
 #' as_pesto_manifest(apsim_manifest("predictions", "apsim:predict",
 #'                                  outputs = data.frame(Yield = 3.8)))
 #'
@@ -257,6 +243,10 @@ S7::`method<-`(print, apsim_manifest, value = function(x, ...) {
   if (!is.null(x@outputs)) {
     cat(sprintf("  outputs: %d rows x %d cols\n",
                 nrow(x@outputs), ncol(x@outputs)))
+  }
+  if (isTRUE(x@metadata$n_failures > 0L)) {
+    cat(sprintf("  failed:  %d of %d runs\n", x@metadata$n_failures,
+                x@metadata$n_runs))
   }
   cat(sprintf("  hash:    %s\n", x@data_hash))
   invisible(x)

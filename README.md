@@ -8,14 +8,15 @@
 [![pkgdown](https://github.com/max578/apsimR/actions/workflows/pkgdown.yaml/badge.svg)](https://max578.github.io/apsimR/)
 <!-- badges: end -->
 
-apsimR is a typed R interface to APSIM Next Generation, the process-based
-agricultural systems simulator. It drives the simulator for prediction over
-scenario designs, parameter calibration, global sensitivity analysis,
-Gaussian-process emulation and validation against observations, and it can
-manufacture known-causal-structure test datasets for grading causal-inference
-methods. Every verb returns a versioned, provenance-complete `apsim_manifest`
-object, or a typed `apsim_abstention` when the simulator or its runtime is
-absent -- apsimR installs, loads and its tests run with no simulator present.
+apsimR runs APSIM Next Generation, the agricultural systems simulator, from R and
+analyses what it returns. It calibrates parameters against observations, ranks
+inputs by global sensitivity analysis, replaces a slow simulation by a fast
+emulator, compares simulated with observed values, and simulates data with a
+known treatment effect to test methods of causal inference.
+
+Simulator runs sometimes fail. apsimR leaves failed runs out, warns with the
+number and the simulator's message, lists the settings that failed, and stops
+when too many are lost. Every result records the APSIM version that produced it.
 
 ## Related packages
 
@@ -29,11 +30,8 @@ absent -- apsimR installs, loads and its tests run with no simulator present.
   calibrating complex system models.
 
 apsimx is the closest: it gives detailed control over individual APSIM
-files. apsimR works one level up, running a simulation over a scenario
-design and covering calibration, sensitivity analysis, emulation and
-validation in one interface. Its results carry the inputs and simulator
-version that produced them, and it returns a typed abstention instead of
-an error when APSIM is not installed.
+files. apsimR works one level up: it runs a simulation over many settings, and
+covers calibration, sensitivity analysis, emulation and validation.
 
 ## Install
 
@@ -42,29 +40,31 @@ an error when APSIM is not installed.
 remotes::install_github("max578/apsimR")
 ```
 
-Simulator-backed verbs additionally need a working install of
+To run simulations you also need
 [APSIM Next Generation](https://www.apsim.info/) (>= 2024.1) and the .NET 8.0
-runtime; `apsim_available()` reports whether apsimR can find one.
+runtime; `apsim_available()` tells you whether apsimR can find them. Without
+APSIM the package installs and loads, and functions that need it return an
+object that says so.
+
+The functions `apsim_server()`, `apsim_run()` and `apsim_output()` use the server
+that comes with APSIM. The server of APSIM 2026.5 cannot run the usual simulation
+files. Use `apsim_predict()` and `apsim_forward_model()`, which do not need it.
 
 ## Minimal example
 
 ```r
 library(apsimR)
 
-# Works with no simulator installed: every simulator-dependent verb
-# abstains with a typed reason instead of erroring.
 apsim_available()
 
-# With APSIM installed, run the bundled Wheat example and read the yield
-# report back as a provenance-complete manifest.
+# Run the wheat example that comes with APSIM, and look at the output.
 if (apsim_available()) {
   m <- apsim_predict(apsim_example("Wheat"))
-  m
+  head(m@outputs)
 }
 ```
 
-See `vignette("apsimR")` for prediction, calibration, sensitivity analysis,
-emulation, validation and the causal ground-truth generator end to end.
+See `vignette("apsimR")` for a tour of the package.
 
 ## Contributing
 
@@ -79,4 +79,11 @@ citation("apsimR")
 
 ## Licence
 
-MIT + file LICENSE. See [LICENSE](LICENSE) / [LICENSE.md](LICENSE.md).
+apsimR is under the MIT licence; see [LICENSE.md](LICENSE.md).
+
+APSIM is not part of apsimR and has its own licence, which you accept when you
+download it: the
+[General Use Licence](https://github.com/APSIMInitiative/ApsimX/blob/master/LICENSE.md)
+of the APSIM Initiative. It is free of charge for what the licence calls general
+use, which includes making the data or results publicly available. Read it before
+you use APSIM for commercial or confidential work.

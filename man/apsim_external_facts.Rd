@@ -2,22 +2,21 @@
 % Please edit documentation in R/external_facts.R
 \name{apsim_external_facts}
 \alias{apsim_external_facts}
-\title{apsimR's external-authority (APSIM) fact registry}
+\title{What apsimR assumes about APSIM}
 \usage{
 apsim_external_facts()
 }
 \value{
-A \code{data.frame} with \code{fact_family}, \code{asserted_value}, \code{oracle_kind},
-\code{verified_on} (\code{Date}/\code{NA}), \code{evidence_path}, and a derived \code{grounding}
-token (\code{"grounded"} / \code{"ungrounded"}).
+A \code{data.frame} with \code{fact_family}, \code{asserted_value}, \code{oracle_kind} (how
+it was checked), \code{verified_on} (a date, or \code{NA} when never checked),
+\code{evidence_path} (the test that checks it) and \code{grounding} (\code{"grounded"} or
+\code{"ungrounded"}).
 }
 \description{
-Enumerates the class-8 facts apsimR asserts about the APSIM simulator -- the
-DataStore SQLite schema, the \code{"Current"} checkpoint, report column names, and
-manager node paths -- with the oracle that grounds each and the date it was
-last diffed against a live APSIM install. A fact is \emph{grounded} only when
-\code{verified_on} is a non-\code{NA} date; the DataStore-schema and report-column facts
-are grounded by the replayed-real-run oracle test, not by a skipped test.
+Lists the names inside APSIM that apsimR relies on: tables and columns of its
+output file, the \code{"Current"} checkpoint, report columns and paths of manager
+nodes. For each it gives the date on which the name was last checked against an
+installed APSIM. Useful when a new version of APSIM changes one of them.
 }
 \examples{
 apsim_external_facts()

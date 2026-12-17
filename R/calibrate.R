@@ -41,8 +41,23 @@
 #' @param noptmax Integer number of ensemble-smoother iterations (`ies`).
 #' @param inflation Numeric RTPS inflation strength in `[0, 1]` for the `ies`
 #'   backend (`0` disables it); guards against ensemble collapse.
+#' @param max_runs Integer: the largest number of simulator runs the `optim`
+#'   backend may use. At the limit it stops, warns, and returns the best run so
+#'   far. Each step needs `2 p + 1` runs for `p` parameters. The `ies` backend
+#'   uses about `n_real * (noptmax + 1)` runs and ignores this limit.
 #' @param report Character report-table name, or `NULL` for the first report.
+#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of failed simulator
+#'   runs the `ies` backend accepts. With fewer it warns; with more it abstains.
 #' @param seed Optional integer RNG seed (prior ensemble / reproducibility).
+#'
+#' @section How the `optim` backend searches:
+#' It starts at the centre of the box and works on parameters scaled to
+#' `[0, 1]`, with gradient steps of 1% of each range. The output of a simulator
+#' moves in small jumps, and a much smaller step would measure those jumps
+#' instead of the slope. No setting is run twice. The estimate is the best run. A failed
+#' run counts as a bad fit, is warned about, and never becomes the estimate; if
+#' the first run fails, the function abstains. The result's `metadata` gives
+#' `n_runs`, `n_failures` and `stopped_at_limit`.
 #'
 #' @returns An `apsim_manifest` with `inferential_target = "parameters"` whose
 #'   `params` holds the point estimate (`optim`) or the posterior ensemble
@@ -67,8 +82,14 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
                             obs_sd = NULL, weights = NULL,
                             backend = c("auto", "ies", "optim"),
                             n_real = 50L, noptmax = 4L, inflation = 0.8,
-                            report = NULL, seed = NULL) {
+                            max_runs = 200L, report = NULL,
+                            max_fail_frac = 0.1, seed = NULL) {
   backend <- match.arg(backend)
+  max_fail_frac <- .apsim_fail_limit(max_fail_frac)
+  if (!is.numeric(max_runs) || length(max_runs) != 1L || is.na(max_runs) ||
+      max_runs < 1 || max_runs != round(max_runs)) {
+    stop("`max_runs` must be a single positive whole number.", call. = FALSE)
+  }
   parm_paths <- as.character(parm_paths)
   npar <- length(parm_paths)
   lower <- rep_len(as.numeric(lower), npar)
@@ -96,10 +117,10 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 
   if (backend == "optim") {
     .apsim_calibrate_optim(fm, parm_paths, lower, upper, observed, obs_sd,
-                           weights, seed)
+                           weights, seed, as.integer(max_runs))
   } else {
     .apsim_calibrate_ies(fm, parm_paths, lower, upper, observed, obs_sd,
-                         n_real, noptmax, inflation, seed)
+                         n_real, noptmax, inflation, seed, max_fail_frac)
   }
 }
 
@@ -155,11 +176,20 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 
 # --- optim backend -----------------------------------------------------------
 
+# Gradient step of the optimiser, as a share of each parameter's range, and the
+# number of decimals of that share that make two settings different. A setting
+# that was run before is not run again: near its end, `optim()` repeats itself.
+.APSIM_GRADIENT_STEP <- 0.01
+.APSIM_SHARE_DECIMALS <- 6L
+
 #' Bounded least-squares point estimate via `stats::optim`
+#'
+#' Keeps its own record of the search (runs, failures, the best run), so the
+#' limit on runs can stop `optim()` without losing what was found.
 #' @noRd
 #' @keywords internal
 .apsim_calibrate_optim <- function(fm, parm_paths, lower, upper, observed,
-                                   obs_sd, weights, seed) {
+                                   obs_sd, weights, seed, max_runs = 200L) {
   if (!is.null(seed)) {
     set.seed(as.integer(seed))
   }
@@ -168,27 +198,86 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   } else {
     1 / obs_sd^2
   }
-  objective <- function(theta) {
-    pred <- fm(matrix(theta, nrow = 1L))[1L, ]
-    pred <- .apsim_align_pred(pred, observed)
-    if (any(!is.finite(pred))) {
-      return(.Machine$double.xmax)
+  npar <- length(parm_paths)
+  runs <- new.env(parent = emptyenv())
+  runs$n <- 0L
+  runs$failed <- 0L
+  runs$worst <- 0
+  runs$cause <- character(0)
+  runs$best <- NULL
+  runs$seen <- list()
+  objective <- function(u) {
+    u <- round(u, .APSIM_SHARE_DECIMALS)
+    key <- paste(u, collapse = " ")
+    if (is.null(runs$seen[[key]])) {
+      runs$seen[[key]] <- misfit(u)
     }
-    sum(w * (pred - observed)^2)
+    runs$seen[[key]]
   }
-  start <- (lower + upper) / 2
-  op <- stats::optim(start, objective, method = "L-BFGS-B",
-                     lower = lower, upper = upper)
-  est <- stats::setNames(op$par, parm_paths)
-  pred_at <- .apsim_align_pred(fm(matrix(op$par, nrow = 1L))[1L, ], observed)
+  misfit <- function(u) {
+    if (runs$n >= max_runs) {
+      stop(errorCondition("limit reached", class = "apsimR_run_limit"))
+    }
+    theta <- lower + u * (upper - lower)
+    runs$n <- runs$n + 1L
+    pred <- tryCatch(
+      .apsim_align_pred(fm(matrix(theta, nrow = 1L))[1L, ], observed),
+      apsimR_all_runs_failed = function(e) {
+        runs$cause <- c(runs$cause, sub(".*First failure: ", "",
+                                        conditionMessage(e)))
+        NA_real_
+      })
+    if (any(!is.finite(pred))) {
+      runs$failed <- runs$failed + 1L
+      if (is.null(runs$best)) {
+        stop(errorCondition("no start", class = "apsimR_no_start"))
+      }
+      return(10 * runs$worst + 1)
+    }
+    value <- sum(w * (pred - observed)^2)
+    runs$worst <- max(runs$worst, value)
+    if (is.null(runs$best) || value < runs$best$value) {
+      runs$best <- list(value = value, theta = theta, pred = pred)
+    }
+    value
+  }
+  op <- tryCatch(
+    stats::optim(rep(0.5, npar), objective, method = "L-BFGS-B",
+                 lower = rep(0, npar), upper = rep(1, npar),
+                 control = list(ndeps = rep(.APSIM_GRADIENT_STEP, npar))),
+    apsimR_run_limit = function(e) {
+      list(convergence = 1L, message = "stopped at the limit on simulator runs")
+    },
+    apsimR_no_start = function(e) NULL)
+  if (is.null(op)) {
+    return(apsim_abstention(
+      "run_failed",
+      paste(c("the first run, at the centre of the box, failed", runs$cause),
+            collapse = ": "),
+      scope = "apsim_calibrate"))
+  }
+  stopped <- identical(op$message, "stopped at the limit on simulator runs")
+  if (stopped) {
+    warning(sprintf(paste0("the optimiser stopped at the limit of %d simulator ",
+                           "runs (`max_runs`) before it finished; the estimate ",
+                           "is the best of those runs."), max_runs),
+            call. = FALSE)
+  }
+  .apsim_judge_failures(
+    runs$failed, runs$n, 1, "APSIM runs",
+    "they counted as bad fits", cause = runs$cause, scope = "apsim_calibrate")
+  est <- stats::setNames(runs$best$theta, parm_paths)
+  pred_at <- runs$best$pred
 
   params <- as.data.frame(as.list(est), check.names = FALSE)
   apsim_manifest(
     "parameters", "apsim:calibrate:optim", params = params,
     outputs = data.frame(target = names(observed), observed = observed,
                          predicted = unname(pred_at), row.names = NULL),
-    metadata = list(backend = "optim", objective = op$value,
+    metadata = list(backend = "optim", objective = runs$best$value,
                     convergence = op$convergence, message = op$message,
+                    n_runs = runs$n, n_failures = runs$failed,
+                    stopped_at_limit = stopped,
                     obs_sd = obs_sd, weights = w,
                     obs_target = observed, obs_weights = w),
     seed = if (is.null(seed)) NA_integer_ else as.integer(seed))
@@ -200,7 +289,8 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 #' @noRd
 #' @keywords internal
 .apsim_calibrate_ies <- function(fm, parm_paths, lower, upper, observed, obs_sd,
-                                 n_real, noptmax, inflation, seed) {
+                                 n_real, noptmax, inflation, seed,
+                                 max_fail_frac = 1) {
   prior <- apsim_design(parm_paths, lower, upper, n = n_real, method = "lhs",
                         seed = seed)
   infl <- if (inflation > 0) {
@@ -217,6 +307,13 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   if (inherits(res, "error")) {
     return(apsim_abstention("run_failed", conditionMessage(res),
                             scope = "apsim_calibrate"))
+  }
+  n_failed <- as.integer(round(res$failure_rate * res$n_forward_evals))
+  judged <- .apsim_judge_failures(
+    n_failed, res$n_forward_evals, max_fail_frac, "APSIM runs",
+    "the ensemble was updated without them", scope = "apsim_calibrate")
+  if (!is.null(judged)) {
+    return(judged)
   }
 
   post <- as.data.frame(res$par_ensemble)
