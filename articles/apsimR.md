@@ -181,11 +181,12 @@ never fills such a run with a made-up value. It leaves the run out,
 warns with the number of failures and the simulator’s message, and lists
 the settings that failed. When more than a tenth of the runs fail, it
 returns an `apsim_abstention` instead of a result; `max_fail_frac`
-changes that share. (The optimiser described next is the exception: it
-treats a failed run as a very poor fit and goes on.) Look at the
-settings that failed before you use the rest. Failures often sit
-together in one corner of the ranges, and the result then says nothing
-about that corner.
+changes that share. The ensemble smoother runs each parameter set
+several times, so there the share is of parameter sets. (The optimiser
+described next is the exception: it treats a failed run as a very poor
+fit and goes on.) Look at the settings that failed before you use the
+rest. Failures often sit together in one corner of the ranges, and the
+result then says nothing about that corner.
 
 ### Calibration
 

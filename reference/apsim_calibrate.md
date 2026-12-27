@@ -104,9 +104,10 @@ apsim_calibrate(
 
 - max_fail_frac:
 
-  Numeric in `[0, 1]`: the largest share of failed simulator runs the
-  `ies` backend accepts. With fewer it warns, and returns only the
-  parameter sets that ran; with more it abstains.
+  Numeric in `[0, 1]`: the largest share of the `n_real` parameter sets
+  that may fail in the `ies` backend. With fewer it warns, and returns
+  only the sets that ran every time; with more it abstains. The settings
+  that failed are in `metadata$failed`.
 
 - seed:
 

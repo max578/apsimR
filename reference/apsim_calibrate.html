@@ -147,9 +147,10 @@ uses about <code>n_real * (noptmax + 1)</code> runs and ignores this limit.</p><
 
 
 <dt id="arg-max-fail-frac">max_fail_frac<a class="anchor" aria-label="anchor" href="#arg-max-fail-frac"></a></dt>
-<dd><p>Numeric in <code>[0, 1]</code>: the largest share of failed simulator
-runs the <code>ies</code> backend accepts. With fewer it warns, and returns only the
-parameter sets that ran; with more it abstains.</p></dd>
+<dd><p>Numeric in <code>[0, 1]</code>: the largest share of the <code>n_real</code>
+parameter sets that may fail in the <code>ies</code> backend. With fewer it warns, and
+returns only the sets that ran every time; with more it abstains. The
+settings that failed are in <code>metadata$failed</code>.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
