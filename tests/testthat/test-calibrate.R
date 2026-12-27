@@ -241,7 +241,7 @@ test_that("the ensemble smoother reports its failed runs, and abstains on many",
                     observed = c(y = 5), output = "y", obs_sd = 0.2,
                     backend = "ies", n_real = 40L, noptmax = 2L, seed = 1L)
   }
-  expect_warning(m <- run(4.8), "APSIM runs failed")
+  expect_warning(m <- run(4.8), "parameter sets failed")
   expect_gt(m@metadata$failure_rate, 0)
   ab <- run(2)
   expect_true(is_apsim_abstention(ab))
@@ -284,6 +284,51 @@ test_that("an ensemble returns only the parameter sets that ran", {
   expect_true(all(m@metadata$failed$a > 0.7))
   expect_equal(m@metadata$posterior_mean, colMeans(m@params))
   expect_s3_class(as_pesto_manifest(m), "PESTO::pesto_ensemble_manifest")
+})
+
+test_that("the failure limit counts parameter sets, however often each one ran", {
+  skip_if_not_installed("PESTO")
+  local_analytic_forward_model(function(theta) {
+    out <- cbind(y = 2 * theta[, 1L] + theta[, 2L])
+    out[theta[, 1L] > 0.7, ] <- NA_real_
+    out
+  })
+  run <- function(limit) {
+    apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 1,
+                    observed = c(y = 1), output = "y", obs_sd = 0.1,
+                    backend = "ies", n_real = 40L, noptmax = 4L,
+                    max_fail_frac = limit, seed = 1L)
+  }
+  # 12 of the 40 sets fail
+  ab <- run(0.29)
+  expect_true(is_apsim_abstention(ab))
+  expect_match(ab$detail, "12 of 40 parameter sets failed")
+  w <- testthat::capture_warnings(m <- run(0.31))
+  expect_length(w, 1L)
+  expect_match(w, "12 of 40 parameter sets failed; 28 are returned")
+  prior <- apsim_design(c("a", "b"), 0, 1, n = 40L, method = "lhs", seed = 1L)
+  hot <- as.data.frame(prior[prior[, "a"] > 0.7, ])
+  expect_equal(m@metadata$failed[order(m@metadata$failed$a), ],
+               hot[order(hot$a), ], ignore_attr = TRUE)
+})
+
+test_that("an ensemble whose runs all fail at the last step abstains", {
+  skip_if_not_installed("PESTO")
+  calls <- 0L
+  local_analytic_forward_model(function(theta) {
+    calls <<- calls + 1L
+    # two iterations make two calls, and the third is the final run
+    if (calls > 2L) {
+      stop(errorCondition("every APSIM realisation failed",
+                          class = "apsimR_all_runs_failed"))
+    }
+    cbind(y = 2 * theta[, 1L] + theta[, 2L])
+  })
+  ab <- apsim_calibrate(apsimx_fixture(), c("a", "b"), lower = 0, upper = 1,
+                        observed = c(y = 1), output = "y", obs_sd = 0.1,
+                        backend = "ies", n_real = 20L, noptmax = 2L, seed = 1L)
+  expect_true(is_apsim_abstention(ab))
+  expect_match(ab$detail, "20 of 20 parameter sets failed")
 })
 
 test_that("an ensemble that PESTO gives up on abstains", {
