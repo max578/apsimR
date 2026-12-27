@@ -4,7 +4,8 @@
   of these calls could be wrong before without a message:
     * `predict()` on an emulator and the function that `apsim_forward_model()`
       returns now use the column names of their input. They used the order of the
-      columns.
+      columns. The names `par1`, `par2`, ... that PESTO gives to an ensemble
+      without names still go by position.
     * `apsim_validate()` uses `by` when `predicted` is the result of
       `apsim_predict()`. It paired the rows by position.
     * `apsim_calibrate()` stops when a name in `observed` is not an output. With
@@ -14,7 +15,8 @@
       `upper`, and keeps each weight with its observation when another observation
       is missing.
     * `apsim_ground_truth()` takes one value for `control` and one for `treated`.
-      Several values were spread over the units and the effects mixed up.
+      Several values were spread over the units and the effects mixed up. `prob`
+      must be one number between 0 and 1.
     * `target` must be one of the outputs. The Morris method took the first of
       several names.
     * Runs whose `output` function returns its values in another order are put in

@@ -32,6 +32,8 @@ test_that("a table of settings keeps the digits of its numbers", {
   th <- apsimR:::.apsim_as_theta(
     data.frame(n = c(0.123456789, 100), d = c("1-Jan", "2-Jan")), c("n", "d"))
   expect_identical(th[, "n"], c("0.123456789", "100"))
+  expect_equal(apsimR:::.apsim_as_theta(data.frame(a = TRUE, b = 0.5),
+                                        c("a", "b")), cbind(a = 1, b = 0.5))
 })
 
 test_that("a reducer given by the caller sees all rows of the report", {
@@ -97,6 +99,13 @@ test_that("a treatment study takes one value per arm and reads factors by label"
   expect_error(study(treated = numeric(0)), "`treated`.*one value")
   expect_equal(study(control = factor("0"), treated = factor("150"))@truth$ite,
                truth)
+  seen <- NULL
+  local_model(function(theta) {
+    seen <<- theta
+    cbind(Y = seq_len(nrow(theta)))
+  })
+  study(units = data.frame(pop = c(80.123456789, 100), day = c("1-Jan", "2-Jan")))
+  expect_identical(unname(seen[1L, 2L]), "80.123456789")
   expect_error(study(prob = c(0.1, 0.9)), "`prob`")
   expect_error(study(prob = 1.2), "`prob`")
   expect_error(study(target = "Z"), "`target`.*Y")

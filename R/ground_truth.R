@@ -54,8 +54,8 @@ apsim_ground_truth_result <- S7::new_class(
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param treatment Character APSIM node path of the value that differs between
 #'   treated and control units.
-#' @param control,treated Numeric values of `treatment` under control (`W = 0`) and
-#'   treatment (`W = 1`).
+#' @param control,treated The one value of `treatment` under control (`W = 0`), and
+#'   the one under treatment (`W = 1`).
 #' @param units A `data.frame` whose columns are APSIM node paths and whose rows
 #'   are the units. At least one column.
 #' @param output A `function(report) -> named numeric` or report column name(s)

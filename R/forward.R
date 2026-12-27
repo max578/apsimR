@@ -277,7 +277,8 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 #' @noRd
 #' @keywords internal
 .apsim_settings_matrix <- function(x) {
-  if (!is.data.frame(x) || all(vapply(x, is.numeric, logical(1L)))) {
+  plain <- function(col) is.numeric(col) || is.logical(col)
+  if (!is.data.frame(x) || all(vapply(x, plain, logical(1L)))) {
     return(as.matrix(x))
   }
   out <- vapply(x, function(col) {

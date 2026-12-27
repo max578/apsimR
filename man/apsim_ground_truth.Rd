@@ -27,8 +27,8 @@ apsim_ground_truth(
 \item{treatment}{Character APSIM node path of the value that differs between
 treated and control units.}
 
-\item{control, treated}{Numeric values of \code{treatment} under control (\code{W = 0}) and
-treatment (\code{W = 1}).}
+\item{control, treated}{The one value of \code{treatment} under control (\code{W = 0}), and
+the one under treatment (\code{W = 1}).}
 
 \item{units}{A \code{data.frame} whose columns are APSIM node paths and whose rows
 are the units. At least one column.}
