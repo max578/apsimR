@@ -1,5 +1,40 @@
 # apsimR (development version)
 
+* Values are paired by name, and a name that matches nothing is an error. Results
+  of these calls could be wrong before without a message:
+    * `predict()` on an emulator and the function that `apsim_forward_model()`
+      returns now use the column names of their input. They used the order of the
+      columns.
+    * `apsim_validate()` uses `by` when `predicted` is the result of
+      `apsim_predict()`. It paired the rows by position.
+    * `apsim_calibrate()` stops when a name in `observed` is not an output. With
+      `backend = "ies"` and PESTO before 0.12.1, observations given in another
+      order than the outputs were compared with the wrong output.
+    * `apsim_calibrate()` uses the names of `weights`, `obs_sd`, `lower` and
+      `upper`, and keeps each weight with its observation when another observation
+      is missing.
+    * Runs whose `output` function returns its values in another order are put in
+      order. A run that returns other names counts as failed.
+* `lower`, `upper`, `weights` and `obs_sd` must have one value or one for each
+  parameter or observation. Longer vectors were cut and shorter ones repeated.
+* `apsim_calibrate()` is stricter. `weights` must not be negative, and is an error
+  with `backend = "ies"`, which ignored it. An observed value of 0 needs `obs_sd`:
+  its default was so small that this one observation decided the fit. Infinite
+  observations are an error.
+* `apsim_calibrate(backend = "ies")` returns parameter sets inside `lower` and
+  `upper`, and warns when more than half of them had to be moved back to a bound.
+* `apsim_validate(by = )` works when the value columns have different names. It stops
+  when an observation matches several simulated rows, and warns about observations
+  without a match. Pairs with a missing value give a warning, infinite values an
+  error.
+* A column name as `output` is an error for a report of several simulations. It
+  gave the last row, which belongs to one of them. Give a function instead.
+* Numbers stored as a factor are read by their labels. Their internal codes were
+  used.
+* `apsim_estimate()` fits the Mitscherlich curve whatever the unit of `x`. It says
+  when `x` has too few distinct values, and warns about rows with missing values.
+* The Sobol method of `apsim_sensitivity()` returns `NA` with a warning when the
+  output is the same in every run. It stopped with an unclear error.
 * `apsim_calibrate(backend = "ies")` no longer inflates the ensemble by default
   (`inflation = 0`, was `0.8`). The old default made the posterior several times
   too wide. Rerun earlier `ies` calibrations.

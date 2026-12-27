@@ -106,7 +106,7 @@
       stop("`", what, "` has no column `", col, "` (have: ",
            paste(names(x), collapse = ", "), ").", call. = FALSE)
     }
-    return(as.numeric(x[[col]]))
+    return(unname(.apsim_numbers(x[[col]], col)))
   }
   stop("`", what, "` must be an apsim_manifest, data.frame or numeric vector.",
        call. = FALSE)
@@ -117,17 +117,22 @@
 #' Pairs predicted with observed values and reports goodness-of-fit metrics plus a
 #' grade of the performance. `predicted` may be an [apsim_predict()] manifest, a
 #' `data.frame`, or a numeric vector; `observed` a `data.frame` or numeric vector.
-#' When both are data frames and `by` is given, they are joined on that key
-#' (matching simulated and observed rows by, say, date) before scoring; otherwise
-#' the two columns are paired by position and must be equal length.
+#' With `by`, simulated and observed rows are matched on that key, say the date,
+#' before scoring. Each observation is compared with one simulated value; when the
+#' key fits several, the call stops. Without `by` the two columns are paired by
+#' position and must be equal length.
+#'
+#' Observations without a match, and pairs with a missing value, are left out with
+#' a warning; `metadata$n_unmatched` and `metadata$n_missing` count them. Infinite
+#' values are an error.
 #'
 #' @param predicted An `apsim_manifest`, `data.frame`, or numeric vector of
 #'   simulated values.
 #' @param observed A `data.frame` or numeric vector of observed values.
 #' @param predicted_col,observed_col Column names when the corresponding input is a
 #'   `data.frame`.
-#' @param by Optional key column present in both data frames to join on before
-#'   pairing.
+#' @param by Optional character vector of key columns, present in both tables, to
+#'   match rows on.
 #'
 #' @returns An `apsim_manifest` with `inferential_target = "validation"`: `params`
 #'   holds the one-row metrics table, `outputs` the paired observed/predicted
@@ -153,23 +158,41 @@
 #' @export
 apsim_validate <- function(predicted, observed, predicted_col = NULL,
                            observed_col = NULL, by = NULL) {
-  if (!is.null(by) && is.data.frame(predicted) && is.data.frame(observed)) {
+  if (S7::S7_inherits(predicted, apsim_manifest)) {
+    predicted <- predicted@outputs
+  }
+  if (S7::S7_inherits(observed, apsim_manifest)) {
+    observed <- observed@outputs
+  }
+  p <- .apsim_pull(predicted, predicted_col, "predicted")
+  o <- .apsim_pull(observed, observed_col, "observed")
+  n_unmatched <- 0L
+  if (!is.null(by)) {
+    if (!is.data.frame(predicted) || !is.data.frame(observed)) {
+      stop("`by` needs a table on both sides: a manifest or a data.frame.",
+           call. = FALSE)
+    }
     if (!all(by %in% names(predicted)) || !all(by %in% names(observed))) {
       stop("`by` (", paste(by, collapse = ", "),
            ") must be a column of both `predicted` and `observed`.",
            call. = FALSE)
     }
-    merged <- merge(predicted, observed, by = by, suffixes = c(".pred", ".obs"))
-    p <- .apsim_pull(merged, paste0(predicted_col, ".pred"), "predicted")
-    o <- .apsim_pull(merged, paste0(observed_col, ".obs"), "observed")
-  } else {
-    p <- .apsim_pull(predicted, predicted_col, "predicted")
-    o <- .apsim_pull(observed, observed_col, "observed")
-    if (length(p) != length(o)) {
-      stop("`predicted` (", length(p), ") and `observed` (", length(o),
-           ") differ in length; supply `by` to join, or align them.",
-           call. = FALSE)
-    }
+    pairs <- .apsim_pair_rows(predicted[by], observed[by])
+    n_unmatched <- length(o) - nrow(pairs)
+    p <- p[pairs$predicted]
+    o <- o[pairs$observed]
+  } else if (length(p) != length(o)) {
+    stop("`predicted` (", length(p), ") and `observed` (", length(o),
+         ") differ in length; supply `by` to join, or align them.",
+         call. = FALSE)
+  }
+  if (any(is.infinite(c(p, o)))) {
+    stop("`predicted` or `observed` holds infinite values.", call. = FALSE)
+  }
+  n_missing <- sum(is.na(p) | is.na(o))
+  if (n_missing) {
+    warning(sprintf("%d of %d pairs have a missing value and were left out.",
+                    n_missing, length(p)), call. = FALSE)
   }
 
   gof <- .apsim_gof(o, p)
@@ -178,7 +201,43 @@ apsim_validate <- function(predicted, observed, predicted_col = NULL,
     "validation", "apsim:validate", params = gof,
     outputs = data.frame(observed = o, predicted = p, row.names = NULL),
     metadata = list(verdict = verdict, governing_metric = "nse",
-                    reference = "Moriasi et al. (2007)"))
+                    reference = "Moriasi et al. (2007)",
+                    n_missing = n_missing, n_unmatched = n_unmatched))
+}
+
+#' Pair the rows of two tables on their key columns
+#'
+#' @param predicted,observed Data frames holding only the key columns.
+#' @returns A `data.frame` of row numbers, one row per pair, in the order of the
+#'   key.
+#' @noRd
+#' @keywords internal
+.apsim_pair_rows <- function(predicted, observed) {
+  by <- names(predicted)
+  row_of <- function(d, name) {
+    d[[name]] <- seq_len(nrow(d))
+    d[stats::complete.cases(d), , drop = FALSE]  # a missing key matches nothing
+  }
+  pairs <- merge(row_of(predicted, ".row_predicted"),
+                 row_of(observed, ".row_observed"), by = by)
+  twice <- anyDuplicated(pairs$.row_observed)
+  if (twice) {
+    stop("the key ", paste(by, vapply(pairs[twice, by, drop = FALSE], format, ""),
+                           sep = " = ", collapse = ", "),
+         " is in more than one row of `predicted`; add the column that tells ",
+         "them apart to `by`.", call. = FALSE)
+  }
+  if (!nrow(pairs)) {
+    stop("no row of `observed` has a match in `predicted` on `by` (",
+         paste(by, collapse = ", "), ").", call. = FALSE)
+  }
+  lost <- nrow(observed) - nrow(pairs)
+  if (lost) {
+    warning(sprintf(
+      "%d of %d rows of `observed` have no match in `predicted` and were left out.",
+      lost, nrow(observed)), call. = FALSE)
+  }
+  data.frame(predicted = pairs$.row_predicted, observed = pairs$.row_observed)
 }
 
 #' Plot observed against predicted for a validation manifest

@@ -21,19 +21,21 @@
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths to estimate.
-#' @param lower,upper Numeric box bounds aligned to `parm_paths` (recycled from
-#'   length one).
-#' @param observed Named numeric vector of observed target values; the names must
-#'   match what `output` produces.
+#' @param lower,upper Numeric bounds: one value for all parameters, one per
+#'   parameter in the order of `parm_paths`, or a vector named by `parm_paths`.
+#' @param observed Named numeric vector of observed target values. Each name must
+#'   be one that `output` produces; one that is not stops the calibration. Missing
+#'   values are left out, with their `obs_sd` and `weights`.
 #' @param output Either a `function(report) -> named numeric` reducing a run's
 #'   report to the comparable observations, or a character vector of report column
 #'   names (see [apsim_forward_model()]).
-#' @param obs_sd Numeric observation standard deviation(s): a scalar or a vector
-#'   aligned to `observed`. Defaults to ten percent of each `|observed|` (floored
-#'   away from zero) when `NULL`.
-#' @param weights Optional misfit weights aligned to `observed` for the `optim`
-#'   backend; defaults to `1 / obs_sd^2`. The `ies` backend always weights by
-#'   `1 / obs_sd`.
+#' @param obs_sd Numeric observation standard deviation(s): one value for all, one
+#'   per observation in the order of `observed`, or a vector with its names. The
+#'   default is ten percent of each `|observed|`. An observed zero has no such
+#'   default, so give `obs_sd` then.
+#' @param weights Optional misfit weights for the `optim` backend, given in the same
+#'   ways as `obs_sd`: zero or more, and not all zero. The default is `1 / obs_sd^2`.
+#'   The `ies` backend weights by `1 / obs_sd` and stops if `weights` is given.
 #' @param backend Character: `"auto"` (default -- `ies` if `PESTO` is installed,
 #'   else `optim`), `"ies"`, or `"optim"`.
 #' @param n_real Integer ensemble size for the `ies` backend.
@@ -53,6 +55,12 @@
 #'   returns only the sets that ran every time; with more it abstains. The
 #'   settings that failed are in `metadata$failed`.
 #' @param seed Optional integer RNG seed (prior ensemble / reproducibility).
+#'
+#' @section Bounds in the `ies` backend:
+#' The smoother can move a parameter set out of the box. The simulator then runs
+#' at the nearest point of the box, and that point is returned.
+#' `metadata$n_at_bound` counts such sets for each parameter. You are warned when
+#' they are more than half: the bound and not the data then sets the estimate.
 #'
 #' @section How the `optim` backend searches:
 #' It starts at the centre of the box and works on parameters scaled to
@@ -97,13 +105,12 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   }
   parm_paths <- as.character(parm_paths)
   npar <- length(parm_paths)
-  lower <- rep_len(as.numeric(lower), npar)
-  upper <- rep_len(as.numeric(upper), npar)
-  if (any(upper <= lower)) {
-    stop("`upper` must exceed `lower` elementwise.", call. = FALSE)
-  }
-  observed <- .apsim_named_obs(observed)
-  obs_sd <- .apsim_obs_sd(obs_sd, observed)
+  box <- .apsim_bounds(lower, upper, parm_paths)
+  lower <- box$lower
+  upper <- box$upper
+  targets <- .apsim_targets(observed, obs_sd, weights)
+  observed <- targets$observed
+  weights <- targets$weights
 
   if (backend == "auto") {
     backend <- if (requireNamespace("PESTO", quietly = TRUE)) "ies" else "optim"
@@ -114,6 +121,12 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
       "the `ies` backend needs the PESTO package; install it or use backend = 'optim'",
       scope = "apsim_calibrate"))
   }
+
+  if (backend == "ies" && !is.null(weights)) {
+    stop("the `ies` backend does not use `weights`; give `obs_sd`, or use ",
+         "backend = \"optim\".", call. = FALSE)
+  }
+  obs_sd <- .apsim_obs_sd(targets$obs_sd, observed, needed = is.null(weights))
 
   fm <- apsim_forward_model(sim, parm_paths, output = output, report = report)
   if (is_apsim_abstention(fm)) {
@@ -131,52 +144,92 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 
 # --- shared input handling ---------------------------------------------------
 
-#' Validate a named observation vector
+#' Check the observations, and keep each with its error and weight
+#'
+#' @returns A list of `observed`, `obs_sd` and `weights` without the missing
+#'   observations; the last two are `NULL` when not given.
 #' @noRd
 #' @keywords internal
-.apsim_named_obs <- function(observed) {
-  observed <- observed[!is.na(observed)]
-  if (!length(observed) || is.null(names(observed)) ||
-      any(!nzchar(names(observed)))) {
+.apsim_targets <- function(observed, obs_sd = NULL, weights = NULL) {
+  nm <- names(observed)
+  if (!length(observed) || is.null(nm) || anyNA(nm) || any(!nzchar(nm))) {
     stop("`observed` must be a non-empty named numeric vector.", call. = FALSE)
   }
-  as.numeric(observed) -> v
-  stats::setNames(v, names(observed))
+  if (anyDuplicated(nm)) {
+    stop("each name of `observed` can be used once.", call. = FALSE)
+  }
+  observed <- .apsim_numbers(observed, "observed")
+  if (any(is.infinite(observed))) {
+    stop("`observed` holds infinite values.", call. = FALSE)
+  }
+  keep <- !is.na(observed)
+  if (!any(keep)) {
+    stop("every value of `observed` is missing.", call. = FALSE)
+  }
+  aligned <- function(x, what) {
+    if (!is.null(x)) .apsim_align_values(x, nm, what, "observed")[keep]
+  }
+  obs_sd <- aligned(obs_sd, "obs_sd")
+  weights <- aligned(weights, "weights")
+  if (!is.null(weights) &&
+      (any(!is.finite(weights)) || any(weights < 0) || all(weights == 0))) {
+    stop("`weights` must be finite, zero or more, and not all zero.",
+         call. = FALSE)
+  }
+  list(observed = observed[keep], obs_sd = obs_sd, weights = weights)
 }
 
 #' Default / validate observation standard deviations
+#'
+#' @param needed Logical: is an observed zero without a standard deviation an
+#'   error? It is not when `weights` are given; its default is then `NA`.
 #' @noRd
 #' @keywords internal
-.apsim_obs_sd <- function(obs_sd, observed) {
-  nobs <- length(observed)
+.apsim_obs_sd <- function(obs_sd, observed, needed = TRUE) {
   if (is.null(obs_sd)) {
-    return(pmax(0.1 * abs(observed), .Machine$double.eps))
+    zero <- observed == 0
+    if (needed && any(zero)) {
+      stop("give `obs_sd`: its default, ten percent of the observed value, is 0 for ",
+           paste(names(observed)[zero], collapse = ", "), ".", call. = FALSE)
+    }
+    return(ifelse(zero, NA_real_, 0.1 * abs(observed)))
   }
-  obs_sd <- as.numeric(obs_sd)
-  if (length(obs_sd) == 1L) {
-    obs_sd <- rep(obs_sd, nobs)
-  }
-  if (length(obs_sd) != nobs || any(obs_sd <= 0)) {
-    stop("`obs_sd` must be a positive scalar or a vector aligned to `observed`.",
-         call. = FALSE)
+  obs_sd <- .apsim_align_values(obs_sd, names(observed), "obs_sd", "observed")
+  if (any(!is.finite(obs_sd)) || any(obs_sd <= 0)) {
+    stop("`obs_sd` must be positive and finite.", call. = FALSE)
   }
   obs_sd
 }
 
-#' Align a forward-model prediction to the observed targets by name
+#' Take the observed targets out of the forward model's result, by name
+#'
+#' @param out The matrix a forward model returned.
+#' @param wanted Character vector: the names of the observations.
+#' @returns The columns `wanted` of `out`, in that order.
 #' @noRd
 #' @keywords internal
-.apsim_align_pred <- function(pred, observed) {
-  nm <- names(observed)
-  if (!is.null(names(pred)) && all(nm %in% names(pred))) {
-    pred[nm]
-  } else if (length(pred) == length(observed)) {
-    stats::setNames(pred, nm)
-  } else {
-    stop(sprintf(
-      "the forward model returned %d observation(s); expected %d aligned to `observed`.",
-      length(pred), length(observed)), call. = FALSE)
+.apsim_align_pred <- function(out, wanted) {
+  have <- colnames(out)
+  if (is.null(have)) {
+    if (ncol(out) == 1L && length(wanted) == 1L) {
+      colnames(out) <- wanted
+      return(out)
+    }
+    stop("the values that `output` returns need names, to pair them with ",
+         "`observed`.", call. = FALSE)
   }
+  absent <- setdiff(wanted, have)
+  if (length(absent)) {
+    stop("no output named ", paste0("`", absent, "`", collapse = ", "),
+         ", as in `observed`; the simulator returned: ",
+         paste(have, collapse = ", "), ".", call. = FALSE)
+  }
+  twice <- intersect(wanted, have[duplicated(have)])
+  if (length(twice)) {
+    stop("`output` returns more than one value named ",
+         paste0("`", twice, "`", collapse = ", "), ".", call. = FALSE)
+  }
+  out[, wanted, drop = FALSE]
 }
 
 # --- optim backend -----------------------------------------------------------
@@ -201,11 +254,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   if (!is.null(seed)) {
     set.seed(as.integer(seed))
   }
-  w <- if (!is.null(weights)) {
-    rep_len(as.numeric(weights), length(observed))
-  } else {
-    1 / obs_sd^2
-  }
+  w <- if (is.null(weights)) 1 / obs_sd^2 else weights
   npar <- length(parm_paths)
   runs <- new.env(parent = emptyenv())
   runs$n <- 0L
@@ -229,7 +278,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     theta <- lower + u * (upper - lower)
     runs$n <- runs$n + 1L
     pred <- tryCatch(
-      .apsim_align_pred(fm(matrix(theta, nrow = 1L))[1L, ], observed),
+      .apsim_align_pred(fm(matrix(theta, nrow = 1L)), names(observed))[1L, ],
       apsimR_all_runs_failed = function(e) {
         runs$cause <- c(runs$cause, sub(".*First failure: ", "",
                                         conditionMessage(e)))
@@ -323,19 +372,34 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     NULL
   }
   causes <- new.env(parent = emptyenv())
+  into_box <- function(theta) {
+    theta <- as.matrix(theta)
+    limit <- function(b) matrix(b, nrow(theta), length(b), byrow = TRUE)
+    theta[] <- pmin(pmax(theta, limit(lower)), limit(upper))
+    colnames(theta) <- parm_paths
+    theta
+  }
   # PESTO's result need not hold the sets that failed, so note them here
   note <- function(theta, bad, why) {
     causes$sets <- rbind(causes$sets, as.matrix(theta)[bad, , drop = FALSE])
     causes$all <- c(causes$all, why)
   }
   listening <- function(theta) {
+    theta <- into_box(theta)
     out <- withCallingHandlers(fm(theta), apsimR_all_runs_failed = function(e) {
       note(theta, TRUE, conditionMessage(e))
     })
     note(theta, rowSums(!is.finite(as.matrix(out))) > 0L,
          stats::na.omit(attr(out, "failures")))
-    attr(out, "failures") <- NULL
-    out
+    # Versions of PESTO before 0.12.1 pair outputs with observations by
+    # position. PESTO also takes an error for a failed run, so this one leaves as
+    # another kind of condition.
+    tryCatch(.apsim_align_pred(as.matrix(out), names(observed)),
+             error = function(e) {
+               signalCondition(structure(
+                 class = c("apsimR_bad_target", "condition"),
+                 list(message = conditionMessage(e), call = NULL)))
+             })
   }
   res <- tryCatch(
     withCallingHandlers(
@@ -345,7 +409,11 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
         inflation = infl, on_failure = "na", verbose = FALSE),
       # reported below, with the simulator's message
       pesto_missed_update_warning = function(w) invokeRestart("muffleWarning")),
+    apsimR_bad_target = function(e) e,
     error = function(e) e)
+  if (inherits(res, "apsimR_bad_target")) {
+    stop(conditionMessage(res), call. = FALSE)
+  }
   if (inherits(res, "error")) {
     return(apsim_abstention("run_failed", conditionMessage(res),
                             scope = "apsim_calibrate"))
@@ -378,6 +446,16 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   }
   post <- post[ran, , drop = FALSE]
   row.names(post) <- NULL
+  boxed <- into_box(post)
+  n_at_bound <- colSums(boxed != as.matrix(post))
+  post[] <- boxed
+  stuck <- n_at_bound > nrow(post) / 2
+  if (any(stuck)) {
+    warning(sprintf(paste0("more than half of the parameter sets were moved ",
+                           "back to a bound of %s: the bound, not the data, ",
+                           "sets the estimate."),
+                    paste(parm_paths[stuck], collapse = ", ")), call. = FALSE)
+  }
   obs_ens <- obs_ens[ran, , drop = FALSE]
   row.names(obs_ens) <- NULL
   phi <- as.data.frame(res$phi)
@@ -389,11 +467,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   post_mean <- vapply(post, mean, numeric(1L), na.rm = TRUE)
 
   obs_mean <- colMeans(as.matrix(obs_ens))
-  pred_mean <- if (all(names(observed) %in% names(obs_mean))) {
-    obs_mean[names(observed)]
-  } else {
-    stats::setNames(obs_mean[seq_along(observed)], names(observed))
-  }
+  pred_mean <- obs_mean[names(observed)]
 
   apsim_manifest(
     "parameters", "apsim:calibrate:ies", params = post,
@@ -409,7 +483,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
                     n_forward_evals = res$n_forward_evals,
                     failure_rate = res$failure_rate,
                     n_runs = res$n_forward_evals, n_failures = n_failed,
-                    failed = failed,
+                    failed = failed, n_at_bound = n_at_bound,
                     posterior_mean = post_mean, obs_sd = obs_sd,
                     obs_ensemble = obs_ens, obs_target = res$obs_target,
                     obs_weights = res$weights),

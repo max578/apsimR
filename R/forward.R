@@ -38,6 +38,8 @@
 #' named numeric observation vector. A caller may pass that function directly, or
 #' name one or more report columns; named columns are reduced with `reduce`
 #' (final value by default -- the end-of-season state most agronomic targets use).
+#' The rows must come from one simulation: the last row of several is the value of
+#' whichever happens to come last.
 #'
 #' @param output A `function(data.frame) -> named numeric`, or a character vector
 #'   of report column names.
@@ -61,6 +63,15 @@
       stop("report has no column(s): ", paste(missing, collapse = ", "),
            "; have: ", paste(names(report), collapse = ", "), ".",
            call. = FALSE)
+    }
+    sims <- unique(report$SimulationName)
+    if (length(sims) > 1L) {
+      stop(sprintf(paste0(
+        "the report holds %d simulations (%s), so a column name does not say ",
+        "whose value to take; give `output` as a function of the report."),
+        length(sims),
+        paste(c(utils::head(sims, 3L), if (length(sims) > 3L) "..."),
+              collapse = ", ")), call. = FALSE)
     }
     stats::setNames(vapply(cols, function(k) as.numeric(reduce(report[[k]])),
                            numeric(1L)),
@@ -129,11 +140,13 @@
 #'
 #' Returns a function that runs APSIM for each row of a matrix of parameter values:
 #' `function(theta) -> obs`, where `theta` is an `nreal x npar` numeric matrix
-#' (one row per parameter realisation, columns aligned to `parm_paths`) and `obs`
+#' (one row per parameter realisation) and `obs`
 #' is an `nreal x nobs` numeric matrix. Each row is one APSIM run with those
 #' values; failed runs become `NA` rows, and the result then has an attribute
-#' `"failures"` with the reason of each, named by its row. `theta` may also be a character matrix,
-#' for values such as dates. [apsim_calibrate()], [apsim_sensitivity()] and
+#' `"failures"` with the reason of each, named by its row. Columns of `theta` with
+#' names are paired with `parm_paths` by name, and a name that matches nothing is an
+#' error; without names they are paired by position. `theta` may also be a character
+#' matrix, for values such as dates. [apsim_calibrate()], [apsim_sensitivity()] and
 #' [apsim_emulate()] use this function, and you can give the result to
 #' `PESTO::pesto_ies_callback()`.
 #'
@@ -142,7 +155,9 @@
 #'   `c("[Sow].Script.Population", "[Wheat].Phenology.MinimumLeafNumber")`.
 #' @param output Either a `function(report) -> named numeric` reducing a run's
 #'   report to its observation vector, or a character vector of report column
-#'   names (reduced by `reduce`).
+#'   names (reduced by `reduce`). The function must return the same names in every
+#'   run. Column names need a report of one simulation; for a file that holds
+#'   several, give a function.
 #' @param report Character report-table name, or `NULL` for the first report.
 #' @param checkpoint Character checkpoint name (default `"Current"`).
 #' @param reduce When `output` names columns, the `function(numeric) ->
@@ -224,6 +239,8 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 
 #' Coerce `theta` to an `nreal x npar` matrix with parameter columns
 #'
+#' Named columns are paired with `parm_paths` by name, others by position.
+#'
 #' @param theta A matrix, `data.frame` or vector.
 #' @param parm_paths The expected parameter columns.
 #' @returns A numeric/character matrix with `length(parm_paths)` columns.
@@ -232,12 +249,19 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 .apsim_as_theta <- function(theta, parm_paths) {
   npar <- length(parm_paths)
   if (is.null(dim(theta))) {
-    theta <- matrix(theta, nrow = 1L)
+    theta <- matrix(theta, nrow = 1L,
+                    dimnames = if (!is.null(names(theta))) {
+                      list(NULL, names(theta))
+                    })
   }
   theta <- as.matrix(theta)
   if (ncol(theta) != npar) {
     stop("`theta` must have ", npar, " column(s) aligned to `parm_paths`; ",
          "got ", ncol(theta), ".", call. = FALSE)
+  }
+  if (!is.null(colnames(theta))) {
+    at <- .apsim_match_names(colnames(theta), parm_paths, "theta", "parm_paths")
+    theta <- theta[, at, drop = FALSE]
   }
   colnames(theta) <- parm_paths
   theta
@@ -247,13 +271,17 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 #'
 #' Failed realisations (`NULL` or `apsim_failed_run`) become rows of `NA`, and
 #' their reasons the attribute `"failures"`, named by row. The observation column
-#' names are taken from the first successful realisation.
+#' names are taken from the first successful realisation; the values of the others
+#' are placed by name, and a realisation with other names counts as failed.
 #'
 #' @param rows A list of named numeric vectors, `apsim_failed_run`s or `NULL`.
 #' @returns An `nreal x nobs` numeric matrix.
 #' @noRd
 #' @keywords internal
 .apsim_bind_obs <- function(rows) {
+  first <- Find(function(r) !is.null(r) && !inherits(r, "apsim_failed_run"), rows)
+  rows <- lapply(rows, .apsim_order_outputs, wanted = names(first),
+                 n = length(first))
   failed <- vapply(rows, function(r) {
     is.null(r) || inherits(r, "apsim_failed_run")
   }, logical(1L))
@@ -273,10 +301,37 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
   mat <- matrix(NA_real_, nrow = length(rows), ncol = nobs,
                 dimnames = list(NULL, obs_names))
   for (i in which(!failed)) {
-    mat[i, ] <- as.numeric(rows[[i]])[seq_len(nobs)]
+    mat[i, ] <- as.numeric(rows[[i]])
   }
   if (any(failed)) {
     attr(mat, "failures") <- why
   }
   mat
+}
+
+#' Put the outputs of one run in the order of the first run
+#'
+#' @param r One element of `rows` in [.apsim_bind_obs()].
+#' @param wanted,n Names (or `NULL`) and number of the outputs of the first run.
+#' @returns `r` in order, or an `apsim_failed_run` when its names or their number
+#'   differ.
+#' @noRd
+#' @keywords internal
+.apsim_order_outputs <- function(r, wanted, n) {
+  if (is.null(r) || inherits(r, "apsim_failed_run")) {
+    return(r)
+  }
+  same <- length(r) == n && is.null(names(r)) == is.null(wanted) &&
+    setequal(names(r), wanted) &&
+    (!anyDuplicated(wanted) || identical(names(r), wanted))
+  if (!same) {
+    say <- function(nm, k) {
+      if (is.null(nm)) sprintf("%d value(s) without names", k) else
+        paste(nm, collapse = ", ")
+    }
+    return(.apsim_failed_run(sprintf(
+      "`output` returned %s, where the first run returned %s",
+      say(names(r), length(r)), say(wanted, n))))
+  }
+  if (is.null(wanted) || anyDuplicated(wanted)) r else r[wanted]
 }

@@ -227,12 +227,13 @@ apsim_emulator <- S7::new_class(
 #' mapping the `parm_paths` parameters to a single scalar output, and returns it
 #' with leave-one-out diagnostics. The default `exact` backend needs no extra
 #' package; `pesto` uses PESTO's surrogate when installed. Predict at new
-#' parameters with [predict()].
+#' parameters with [predict()]: columns of `newdata` with names are paired with
+#' `parm_paths` by name, and columns without names by position.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths (the emulator inputs).
-#' @param lower,upper Numeric box bounds aligned to `parm_paths` (recycled from
-#'   length one).
+#' @param lower,upper Numeric bounds: one value for all parameters, one per
+#'   parameter in the order of `parm_paths`, or a vector named by `parm_paths`.
 #' @param output A `function(report) -> named numeric` or report column name(s)
 #'   identifying the output (see [apsim_forward_model()]).
 #' @param target Character naming the output column to emulate when `output`
@@ -331,13 +332,15 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
 # Predict from an APSIM emulator. Registered on the `stats::predict` generic for
 # the S7 class (S7 uses a namespaced S3 class, so the method is registered through
 # `S7::method()` -- as for `print` -- and wired at load by `S7::methods_register()`
-# in `.onLoad`). `newdata` is a matrix / data.frame of query parameters with
-# columns aligned to the emulator's `parm_paths`; the result is a `data.frame` with
-# `mean` and `sd`, one row per query point.
+# in `.onLoad`). `newdata` is a matrix / data.frame of query parameters. Its
+# columns are paired with the emulator's `parm_paths` by name if they have names. The
+# result is a `data.frame` with `mean` and `sd`, one row per query point.
 #' @importFrom stats predict
 S7::method(predict, apsim_emulator) <- function(object, newdata, ...) {
   impl <- .apsim_emulator_backend(object@backend)
   x <- .apsim_as_theta(newdata, object@parm_paths)
+  x[] <- .apsim_numbers(c(x), "newdata")
+  storage.mode(x) <- "double"
   p <- impl$predict(object@gp, x)
   data.frame(mean = p$mean, sd = p$sd)
 }

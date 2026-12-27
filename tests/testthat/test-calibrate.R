@@ -120,12 +120,15 @@ test_that("a forward model with the wrong number of outputs is an error", {
   expect_error(
     apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 5,
                     observed = c(y = 5), output = "y", backend = "optim"),
-    "returned 2 observation")
+    "no output named `y`.*returned: p, q")
 })
 
-test_that("predictions without names are aligned by position", {
-  pred <- apsimR:::.apsim_align_pred(c(1, 2), c(y = 1, z = 2))
-  expect_identical(pred, c(y = 1, z = 2))
+test_that("only a single prediction can do without a name", {
+  one <- apsimR:::.apsim_align_pred(matrix(1), "y")
+  expect_identical(one, cbind(y = 1))
+  expect_error(apsimR:::.apsim_align_pred(matrix(1:2, 1L), c("y", "z")), "names")
+  expect_error(apsimR:::.apsim_align_pred(cbind(y = 1, y = 2), "y"),
+               "more than one")
 })
 
 # The optimiser against a simulator that behaves as APSIM does: the output

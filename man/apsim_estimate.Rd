@@ -31,7 +31,8 @@ An \code{apsim_manifest} with \code{inferential_target = "parameters"}, or an
 \description{
 Runs the file and fits a curve of the output \code{y} on the input \code{x}. The file must
 vary \code{x} itself, for example as a factorial over nitrogen rates. The default
-curve levels off as \code{x} increases.
+curve levels off as \code{x} increases. Rows with a missing value are left out, with a
+warning.
 }
 \examples{
 \dontshow{if (apsimR::apsim_available()) withAutoprint(\{ # examplesIf}

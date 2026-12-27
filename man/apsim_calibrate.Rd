@@ -28,23 +28,25 @@ apsim_calibrate(
 
 \item{parm_paths}{Character vector of APSIM node paths to estimate.}
 
-\item{lower, upper}{Numeric box bounds aligned to \code{parm_paths} (recycled from
-length one).}
+\item{lower, upper}{Numeric bounds: one value for all parameters, one per
+parameter in the order of \code{parm_paths}, or a vector named by \code{parm_paths}.}
 
-\item{observed}{Named numeric vector of observed target values; the names must
-match what \code{output} produces.}
+\item{observed}{Named numeric vector of observed target values. Each name must
+be one that \code{output} produces; one that is not stops the calibration. Missing
+values are left out, with their \code{obs_sd} and \code{weights}.}
 
 \item{output}{Either a \verb{function(report) -> named numeric} reducing a run's
 report to the comparable observations, or a character vector of report column
 names (see \code{\link[=apsim_forward_model]{apsim_forward_model()}}).}
 
-\item{obs_sd}{Numeric observation standard deviation(s): a scalar or a vector
-aligned to \code{observed}. Defaults to ten percent of each \verb{|observed|} (floored
-away from zero) when \code{NULL}.}
+\item{obs_sd}{Numeric observation standard deviation(s): one value for all, one
+per observation in the order of \code{observed}, or a vector with its names. The
+default is ten percent of each \verb{|observed|}. An observed zero has no such
+default, so give \code{obs_sd} then.}
 
-\item{weights}{Optional misfit weights aligned to \code{observed} for the \code{optim}
-backend; defaults to \code{1 / obs_sd^2}. The \code{ies} backend always weights by
-\code{1 / obs_sd}.}
+\item{weights}{Optional misfit weights for the \code{optim} backend, given in the same
+ways as \code{obs_sd}: zero or more, and not all zero. The default is \code{1 / obs_sd^2}.
+The \code{ies} backend weights by \code{1 / obs_sd} and stops if \code{weights} is given.}
 
 \item{backend}{Character: \code{"auto"} (default -- \code{ies} if \code{PESTO} is installed,
 else \code{optim}), \code{"ies"}, or \code{"optim"}.}
@@ -87,6 +89,14 @@ uncertain the estimate is. The \code{optim} backend returns one estimate by leas
 squares. Several observations are fitted together: pass a named \code{observed}
 vector and, optionally, \code{obs_sd} or \code{weights} for each.
 }
+\section{Bounds in the \code{ies} backend}{
+
+The smoother can move a parameter set out of the box. The simulator then runs
+at the nearest point of the box, and that point is returned.
+\code{metadata$n_at_bound} counts such sets for each parameter. You are warned when
+they are more than half: the bound and not the data then sets the estimate.
+}
+
 \section{How the \code{optim} backend searches}{
 
 It starts at the centre of the box and works on parameters scaled to
