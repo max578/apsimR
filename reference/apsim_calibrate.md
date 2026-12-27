@@ -23,7 +23,7 @@ apsim_calibrate(
   backend = c("auto", "ies", "optim"),
   n_real = 50L,
   noptmax = 4L,
-  inflation = 0.8,
+  inflation = 0,
   max_runs = 200L,
   report = NULL,
   max_fail_frac = 0.1,
@@ -85,8 +85,11 @@ apsim_calibrate(
 - inflation:
 
   Numeric in `[0, 1]`: how much of the ensemble's spread the `ies`
-  backend restores after each iteration, so that it does not shrink to a
-  point (`0` turns this off).
+  backend restores after each iteration. The default `0` restores none.
+  With fewer parameters than realisations a positive value makes the
+  posterior too wide: `0.8` made it 3 to 6 times too wide in linear
+  tests with a known answer. Raise `n_real` instead, to at least 10 per
+  parameter.
 
 - max_runs:
 

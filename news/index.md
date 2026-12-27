@@ -2,6 +2,9 @@
 
 ## apsimR (development version)
 
+- `apsim_calibrate(backend = "ies")` no longer inflates the ensemble by
+  default (`inflation = 0`, was `0.8`). The old default made the
+  posterior several times too wide. Rerun earlier `ies` calibrations.
 - [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
   no longer replaces the output of a failed run by the average of the
   others. It leaves out the trajectory or base row that the run belongs
