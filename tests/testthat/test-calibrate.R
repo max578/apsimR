@@ -37,6 +37,18 @@ test_that("the ies backend returns a posterior ensemble matching the target", {
   expect_equal(m@outputs$predicted, 5, tolerance = 0.2)
 })
 
+test_that("the ies posterior has the right spread by default", {
+  skip_if_not_installed("PESTO")
+  expect_identical(formals(apsim_calibrate)$inflation, 0)
+
+  # y = a with a tight observation, so the posterior sd of `a` is `obs_sd`.
+  m <- apsimR:::.apsim_calibrate_ies(
+    function(theta) cbind(y = as.matrix(theta)[, 1L]), "a", 0, 5,
+    observed = c(y = 2.5), obs_sd = c(y = 0.1), n_real = 200L, noptmax = 4L,
+    inflation = formals(apsim_calibrate)$inflation, seed = 1L)
+  expect_equal(stats::sd(m@params[[1L]]), 0.1, tolerance = 0.15)
+})
+
 test_that("the ies backend abstains cleanly when PESTO is absent", {
   skip_if(requireNamespace("PESTO", quietly = TRUE), "PESTO is installed")
   a <- apsim_calibrate(apsimx_fixture(), "[X].p", 0, 1,

@@ -4,7 +4,7 @@
 # simulated observations best match real data. apsimR ships two real backends over
 # the shared `apsim_forward_model()` closure -- a zero-dependency bounded optimiser
 # (`stats::optim`, L-BFGS-B) for a point estimate, and PESTO's iterative ensemble
-# smoother (`pesto_ies_callback()`, with RTPS inflation against ensemble collapse)
+# smoother (`pesto_ies_callback()`)
 # for a full posterior parameter ensemble. Both minimise the same weighted
 # observation misfit, so multiple targets are handled by one weight vector. The
 # result is a `parameters` manifest carrying the estimate (or ensemble), ready for
@@ -39,8 +39,10 @@
 #' @param n_real Integer ensemble size for the `ies` backend.
 #' @param noptmax Integer number of ensemble-smoother iterations (`ies`).
 #' @param inflation Numeric in `[0, 1]`: how much of the ensemble's spread the `ies`
-#'   backend restores after each iteration, so that it does not shrink to a point
-#'   (`0` turns this off).
+#'   backend restores after each iteration. The default `0` restores none. With
+#'   fewer parameters than realisations a positive value makes the posterior too
+#'   wide: `0.8` made it 3 to 6 times too wide in linear tests with a known
+#'   answer. Raise `n_real` instead, to at least 10 per parameter.
 #' @param max_runs Integer: the largest number of simulator runs the `optim`
 #'   backend may use. At the limit it stops, warns, and returns the best run so
 #'   far. Each step needs `2 p + 1` runs for `p` parameters. The `ies` backend
@@ -83,7 +85,7 @@
 apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
                             obs_sd = NULL, weights = NULL,
                             backend = c("auto", "ies", "optim"),
-                            n_real = 50L, noptmax = 4L, inflation = 0.8,
+                            n_real = 50L, noptmax = 4L, inflation = 0,
                             max_runs = 200L, report = NULL,
                             max_fail_frac = 0.1, seed = NULL) {
   backend <- match.arg(backend)

@@ -16,7 +16,7 @@ apsim_calibrate(
   backend = c("auto", "ies", "optim"),
   n_real = 50L,
   noptmax = 4L,
-  inflation = 0.8,
+  inflation = 0,
   max_runs = 200L,
   report = NULL,
   max_fail_frac = 0.1,
@@ -54,8 +54,10 @@ else \code{optim}), \code{"ies"}, or \code{"optim"}.}
 \item{noptmax}{Integer number of ensemble-smoother iterations (\code{ies}).}
 
 \item{inflation}{Numeric in \verb{[0, 1]}: how much of the ensemble's spread the \code{ies}
-backend restores after each iteration, so that it does not shrink to a point
-(\code{0} turns this off).}
+backend restores after each iteration. The default \code{0} restores none. With
+fewer parameters than realisations a positive value makes the posterior too
+wide: \code{0.8} made it 3 to 6 times too wide in linear tests with a known
+answer. Raise \code{n_real} instead, to at least 10 per parameter.}
 
 \item{max_runs}{Integer: the largest number of simulator runs the \code{optim}
 backend may use. At the limit it stops, warns, and returns the best run so
