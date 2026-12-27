@@ -48,9 +48,10 @@
 #'   far. Each step needs `2 p + 1` runs for `p` parameters. The `ies` backend
 #'   uses about `n_real * (noptmax + 1)` runs and ignores this limit.
 #' @param report Character report-table name, or `NULL` for the first report.
-#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of failed simulator
-#'   runs the `ies` backend accepts. With fewer it warns, and returns only the
-#'   parameter sets that ran; with more it abstains.
+#' @param max_fail_frac Numeric in `[0, 1]`: the largest share of the `n_real`
+#'   parameter sets that may fail in the `ies` backend. With fewer it warns, and
+#'   returns only the sets that ran every time; with more it abstains. The
+#'   settings that failed are in `metadata$failed`.
 #' @param seed Optional integer RNG seed (prior ensemble / reproducibility).
 #'
 #' @section How the `optim` backend searches:
@@ -322,17 +323,28 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     NULL
   }
   causes <- new.env(parent = emptyenv())
+  # PESTO's result need not hold the sets that failed, so note them here
+  note <- function(theta, bad, why) {
+    causes$sets <- rbind(causes$sets, as.matrix(theta)[bad, , drop = FALSE])
+    causes$all <- c(causes$all, why)
+  }
   listening <- function(theta) {
-    out <- fm(theta)
-    causes$all <- c(causes$all, stats::na.omit(attr(out, "failures")))
+    out <- withCallingHandlers(fm(theta), apsimR_all_runs_failed = function(e) {
+      note(theta, TRUE, conditionMessage(e))
+    })
+    note(theta, rowSums(!is.finite(as.matrix(out))) > 0L,
+         stats::na.omit(attr(out, "failures")))
     attr(out, "failures") <- NULL
     out
   }
   res <- tryCatch(
-    PESTO::pesto_ies_callback(
-      forward_model = listening, prior_ensemble = prior,
-      obs = observed, obs_sd = obs_sd, noptmax = as.integer(noptmax),
-      inflation = infl, on_failure = "na", verbose = FALSE),
+    withCallingHandlers(
+      PESTO::pesto_ies_callback(
+        forward_model = listening, prior_ensemble = prior,
+        obs = observed, obs_sd = obs_sd, noptmax = as.integer(noptmax),
+        inflation = infl, on_failure = "na", verbose = FALSE),
+      # reported below, with the simulator's message
+      pesto_missed_update_warning = function(w) invokeRestart("muffleWarning")),
     error = function(e) e)
   if (inherits(res, "error")) {
     return(apsim_abstention("run_failed", conditionMessage(res),
@@ -346,22 +358,24 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
       scope = "apsim_calibrate"))
   }
   post <- as.data.frame(res$par_ensemble)
+  missed <- post[["real_name"]] %in% sprintf("real_%d", res$missed_update)
   post[["real_name"]] <- NULL
   names(post) <- parm_paths
   obs_ens <- as.data.frame(res$obs_ensemble)
   obs_ens <- obs_ens[, vapply(obs_ens, is.numeric, logical(1L)), drop = FALSE]
-  ran <- rowSums(!is.finite(as.matrix(obs_ens))) == 0L
+  ran <- !missed & rowSums(!is.finite(as.matrix(obs_ens))) == 0L
+  # older versions of PESTO run a set that failed again at each iteration
+  failed <- as.data.frame(unique(causes$sets))
+  names(failed) <- parm_paths
+  row.names(failed) <- NULL
   n_failed <- as.integer(round(res$failure_rate * res$n_forward_evals))
   judged <- .apsim_judge_failures(
-    n_failed, res$n_forward_evals, max_fail_frac, "APSIM runs",
-    sprintf("%d of %d parameter sets are returned", sum(ran), length(ran)),
+    nrow(prior) - sum(ran), nrow(prior), max_fail_frac, "parameter sets",
+    sprintf("%d are returned", sum(ran)),
     cause = causes$all, scope = "apsim_calibrate")
   if (!is.null(judged)) {
     return(judged)
   }
-  # a set whose last run failed was never updated: it is still a prior draw
-  failed <- post[!ran, , drop = FALSE]
-  row.names(failed) <- NULL
   post <- post[ran, , drop = FALSE]
   row.names(post) <- NULL
   obs_ens <- obs_ens[ran, , drop = FALSE]

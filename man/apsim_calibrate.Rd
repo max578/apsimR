@@ -66,9 +66,10 @@ uses about \code{n_real * (noptmax + 1)} runs and ignores this limit.}
 
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 
-\item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of failed simulator
-runs the \code{ies} backend accepts. With fewer it warns, and returns only the
-parameter sets that ran; with more it abstains.}
+\item{max_fail_frac}{Numeric in \verb{[0, 1]}: the largest share of the \code{n_real}
+parameter sets that may fail in the \code{ies} backend. With fewer it warns, and
+returns only the sets that ran every time; with more it abstains. The
+settings that failed are in \code{metadata$failed}.}
 
 \item{seed}{Optional integer RNG seed (prior ensemble / reproducibility).}
 }

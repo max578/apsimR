@@ -3,6 +3,10 @@
 * `apsim_calibrate(backend = "ies")` no longer inflates the ensemble by default
   (`inflation = 0`, was `0.8`). The old default made the posterior several times
   too wide. Rerun earlier `ies` calibrations.
+* `apsim_calibrate(backend = "ies")` works with PESTO 0.13.0, whose result leaves
+  out the parameter sets that failed. `max_fail_frac` is now the share of
+  parameter sets that failed, not of runs, and `metadata$failed` holds their
+  settings.
 * `apsim_sensitivity()` no longer replaces the output of a failed run by the
   average of the others. It leaves out the trajectory or base row that the run
   belongs to. `apsim_sensitivity()`, `apsim_emulate()`, `apsim_ground_truth()` and
