@@ -32,10 +32,12 @@
 #' @param obs_sd Numeric observation standard deviation(s): one value for all, one
 #'   per observation in the order of `observed`, or a vector with its names. The
 #'   default is ten percent of each `|observed|`. An observed zero has no such
-#'   default, so give `obs_sd` then.
+#'   default, so give `obs_sd` then. Give it for a value close to zero as well: ten
+#'   percent of it is so small that this one observation decides the fit.
 #' @param weights Optional misfit weights for the `optim` backend, given in the same
 #'   ways as `obs_sd`: zero or more, and not all zero. The default is `1 / obs_sd^2`.
-#'   The `ies` backend weights by `1 / obs_sd` and stops if `weights` is given.
+#'   The `ies` backend weights by `1 / obs_sd` and stops if `weights` is given, also
+#'   when `"auto"` chose it.
 #' @param backend Character: `"auto"` (default -- `ies` if `PESTO` is installed,
 #'   else `optim`), `"ies"`, or `"optim"`.
 #' @param n_real Integer ensemble size for the `ies` backend.
@@ -124,9 +126,14 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 
   if (backend == "ies" && !is.null(weights)) {
     stop("the `ies` backend does not use `weights`; give `obs_sd`, or use ",
-         "backend = \"optim\".", call. = FALSE)
+         "backend = \"optim\". (`ies` is the default when PESTO is installed.)",
+         call. = FALSE)
   }
   obs_sd <- .apsim_obs_sd(targets$obs_sd, observed, needed = is.null(weights))
+
+  if (!is.function(output)) {
+    .apsim_check_outputs(as.character(output), names(observed))
+  }
 
   fm <- apsim_forward_model(sim, parm_paths, output = output, report = report)
   if (is_apsim_abstention(fm)) {
@@ -187,7 +194,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
 #' @keywords internal
 .apsim_obs_sd <- function(obs_sd, observed, needed = TRUE) {
   if (is.null(obs_sd)) {
-    zero <- observed == 0
+    zero <- !is.finite(1 / (0.1 * observed)^2)
     if (needed && any(zero)) {
       stop("give `obs_sd`: its default, ten percent of the observed value, is 0 for ",
            paste(names(observed)[zero], collapse = ", "), ".", call. = FALSE)
@@ -199,6 +206,18 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     stop("`obs_sd` must be positive and finite.", call. = FALSE)
   }
   obs_sd
+}
+
+#' Stop when an observation has no output of its name
+#' @noRd
+#' @keywords internal
+.apsim_check_outputs <- function(have, wanted) {
+  absent <- setdiff(wanted, have)
+  if (length(absent)) {
+    stop("no output named ", paste0("`", absent, "`", collapse = ", "),
+         ", as in `observed`; the outputs are: ", paste(have, collapse = ", "),
+         ".", call. = FALSE)
+  }
 }
 
 #' Take the observed targets out of the forward model's result, by name
@@ -218,12 +237,7 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     stop("the values that `output` returns need names, to pair them with ",
          "`observed`.", call. = FALSE)
   }
-  absent <- setdiff(wanted, have)
-  if (length(absent)) {
-    stop("no output named ", paste0("`", absent, "`", collapse = ", "),
-         ", as in `observed`; the simulator returned: ",
-         paste(have, collapse = ", "), ".", call. = FALSE)
-  }
+  .apsim_check_outputs(have, wanted)
   twice <- intersect(wanted, have[duplicated(have)])
   if (length(twice)) {
     stop("`output` returns more than one value named ",
@@ -389,17 +403,18 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
     out <- withCallingHandlers(fm(theta), apsimR_all_runs_failed = function(e) {
       note(theta, TRUE, conditionMessage(e))
     })
-    note(theta, rowSums(!is.finite(as.matrix(out))) > 0L,
-         stats::na.omit(attr(out, "failures")))
+    why <- stats::na.omit(attr(out, "failures"))
     # Versions of PESTO before 0.12.1 pair outputs with observations by
     # position. PESTO also takes an error for a failed run, so this one leaves as
     # another kind of condition.
-    tryCatch(.apsim_align_pred(as.matrix(out), names(observed)),
-             error = function(e) {
-               signalCondition(structure(
-                 class = c("apsimR_bad_target", "condition"),
-                 list(message = conditionMessage(e), call = NULL)))
-             })
+    out <- tryCatch(.apsim_align_pred(as.matrix(out), names(observed)),
+                    error = function(e) {
+                      signalCondition(structure(
+                        class = c("apsimR_bad_target", "condition"),
+                        list(message = conditionMessage(e), call = NULL)))
+                    })
+    note(theta, rowSums(!is.finite(out)) > 0L, why)
+    out
   }
   res <- tryCatch(
     withCallingHandlers(

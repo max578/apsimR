@@ -18,7 +18,7 @@ abc_model <- function(theta) {
 }
 
 fit_abc <- function(..., backend = "optim") {
-  apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 1, output = "x",
+  apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 1, output = identity,
                   backend = backend, seed = 1L, ...)
 }
 
@@ -34,7 +34,7 @@ test_that("an emulator pairs the columns of `newdata` by name", {
   expect_equal(predict(em, c(b = 0, a = 1)), in_order)
   expect_equal(predict(em, matrix(c(1, 0), 1L)), in_order)
   expect_equal(predict(em, data.frame(b = 0, a = factor("1"))), in_order)
-  expect_error(predict(em, data.frame(zz = 1, qq = 0)), "no match for zz, qq")
+  expect_error(predict(em, data.frame(zz = 1, qq = 0)), "`newdata`.*no match for zz, qq")
 })
 
 test_that("theta is paired with the parameters by name", {

@@ -101,7 +101,7 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   }
   scalar_model <- function(x) {
     obs <- fm(x)
-    col <- target %||% colnames(obs)[[1L]]
+    col <- .apsim_target_col(obs, target)
     structure(as.numeric(obs[, col]), failures = attr(obs, "failures"))
   }
 

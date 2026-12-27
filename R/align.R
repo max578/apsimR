@@ -85,6 +85,26 @@
   x
 }
 
+#' The output column a verb analyses
+#'
+#' @param obs The matrix a forward model returned.
+#' @param target The caller's `target`, or `NULL` for the first column.
+#' @returns A column number, or its name when the outputs have names.
+#' @noRd
+#' @keywords internal
+.apsim_target_col <- function(obs, target) {
+  have <- colnames(obs)
+  if (is.null(target)) {
+    return(if (is.null(have)) 1L else have[[1L]])
+  }
+  if (length(target) != 1L || !target %in% have) {
+    stop("`target` must be one of the outputs: ",
+         if (is.null(have)) "`output` gives them no names" else
+           paste(have, collapse = ", "), ".", call. = FALSE)
+  }
+  as.character(target)
+}
+
 #' Check the box of parameter bounds
 #' @returns A list with `lower` and `upper`, aligned to `parm_paths`.
 #' @noRd

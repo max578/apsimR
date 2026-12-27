@@ -66,7 +66,7 @@ test_that("optim recovers a fertiliser rate from a target yield", {
   truth <- apsim_forward_model(f, "[Fertilise at sowing].Script.Amount",
                                output = "Yield")
   skip_if(is_apsim_abstention(truth), "forward model unavailable")
-  target <- truth(matrix(120, 1L, 1L))[1L, 1L]
+  target <- truth(matrix(120, 1L, 1L))[[1L, 1L]]
   m <- apsim_calibrate(f, "[Fertilise at sowing].Script.Amount",
                        lower = 0, upper = 250, observed = c(Yield = target),
                        output = "Yield", backend = "optim", seed = 1L)
@@ -120,7 +120,7 @@ test_that("a forward model with the wrong number of outputs is an error", {
   expect_error(
     apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 5,
                     observed = c(y = 5), output = "y", backend = "optim"),
-    "no output named `y`.*returned: p, q")
+    "no output named `y`.*outputs are: p, q")
 })
 
 test_that("only a single prediction can do without a name", {

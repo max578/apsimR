@@ -38,17 +38,17 @@
 #' named numeric observation vector. A caller may pass that function directly, or
 #' name one or more report columns; named columns are reduced with `reduce`
 #' (final value by default -- the end-of-season state most agronomic targets use).
-#' The rows must come from one simulation: the last row of several is the value of
-#' whichever happens to come last.
+#' The final value needs rows of one simulation: the last row of several is the
+#' value of whichever happens to come last.
 #'
 #' @param output A `function(data.frame) -> named numeric`, or a character vector
 #'   of report column names.
-#' @param reduce A `function(numeric) -> numeric(1)` applied to each named column
-#'   (default takes the final value).
+#' @param reduce A `function(numeric) -> numeric(1)` applied to each named column,
+#'   or `NULL` for the final value.
 #' @returns A function of one argument (the report `data.frame`).
 #' @noRd
 #' @keywords internal
-.apsim_observe_fn <- function(output, reduce = function(x) x[[length(x)]]) {
+.apsim_observe_fn <- function(output, reduce = NULL) {
   if (is.function(output)) {
     return(output)
   }
@@ -57,6 +57,7 @@
     stop("`output` must be a function or a non-empty character vector of ",
          "report column names.", call. = FALSE)
   }
+  take <- reduce %||% function(x) x[[length(x)]]
   function(report) {
     missing <- setdiff(cols, names(report))
     if (length(missing)) {
@@ -65,7 +66,7 @@
            call. = FALSE)
     }
     sims <- unique(report$SimulationName)
-    if (length(sims) > 1L) {
+    if (is.null(reduce) && length(sims) > 1L) {
       stop(sprintf(paste0(
         "the report holds %d simulations (%s), so a column name does not say ",
         "whose value to take; give `output` as a function of the report."),
@@ -73,7 +74,7 @@
         paste(c(utils::head(sims, 3L), if (length(sims) > 3L) "..."),
               collapse = ", ")), call. = FALSE)
     }
-    stats::setNames(vapply(cols, function(k) as.numeric(reduce(report[[k]])),
+    stats::setNames(vapply(cols, function(k) as.numeric(take(report[[k]])),
                            numeric(1L)),
                     cols)
   }
@@ -145,7 +146,8 @@
 #' values; failed runs become `NA` rows, and the result then has an attribute
 #' `"failures"` with the reason of each, named by its row. Columns of `theta` with
 #' names are paired with `parm_paths` by name, and a name that matches nothing is an
-#' error; without names they are paired by position. `theta` may also be a character
+#' error; without names, or with the names `par1`, `par2`, ... that PESTO gives to an
+#' ensemble without names, they are paired by position. `theta` may also be a character
 #' matrix, for values such as dates. [apsim_calibrate()], [apsim_sensitivity()] and
 #' [apsim_emulate()] use this function, and you can give the result to
 #' `PESTO::pesto_ies_callback()`.
@@ -157,7 +159,7 @@
 #'   report to its observation vector, or a character vector of report column
 #'   names (reduced by `reduce`). The function must return the same names in every
 #'   run. Column names need a report of one simulation; for a file that holds
-#'   several, give a function.
+#'   several, give a function or your own `reduce`.
 #' @param report Character report-table name, or `NULL` for the first report.
 #' @param checkpoint Character checkpoint name (default `"Current"`).
 #' @param reduce When `output` names columns, the `function(numeric) ->
@@ -201,7 +203,7 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
     stop("`parm_paths` must be a non-empty character vector of node paths.",
          call. = FALSE)
   }
-  observe <- .apsim_observe_fn(output, reduce = reduce)
+  observe <- .apsim_observe_fn(output, reduce = if (!missing(reduce)) reduce)
   base_file <- s@file
 
   function(theta) {
@@ -243,10 +245,11 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 #'
 #' @param theta A matrix, `data.frame` or vector.
 #' @param parm_paths The expected parameter columns.
+#' @param what Character: the caller's name for `theta`, for messages.
 #' @returns A numeric/character matrix with `length(parm_paths)` columns.
 #' @noRd
 #' @keywords internal
-.apsim_as_theta <- function(theta, parm_paths) {
+.apsim_as_theta <- function(theta, parm_paths, what = "theta") {
   npar <- length(parm_paths)
   if (is.null(dim(theta))) {
     theta <- matrix(theta, nrow = 1L,
@@ -254,17 +257,34 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
                       list(NULL, names(theta))
                     })
   }
-  theta <- as.matrix(theta)
+  theta <- .apsim_settings_matrix(theta)
   if (ncol(theta) != npar) {
-    stop("`theta` must have ", npar, " column(s) aligned to `parm_paths`; ",
+    stop("`", what, "` must have ", npar, " column(s) aligned to `parm_paths`; ",
          "got ", ncol(theta), ".", call. = FALSE)
   }
-  if (!is.null(colnames(theta))) {
-    at <- .apsim_match_names(colnames(theta), parm_paths, "theta", "parm_paths")
+  if (!is.null(colnames(theta)) &&
+      !identical(colnames(theta), paste0("par", seq_len(npar)))) {
+    at <- .apsim_match_names(colnames(theta), parm_paths, what, "parm_paths")
     theta <- theta[, at, drop = FALSE]
   }
   colnames(theta) <- parm_paths
   theta
+}
+
+#' A table of settings as a matrix, with all digits of its numbers
+#'
+#' `as.matrix()` rounds numbers to seven digits when another column holds text.
+#' @noRd
+#' @keywords internal
+.apsim_settings_matrix <- function(x) {
+  if (!is.data.frame(x) || all(vapply(x, is.numeric, logical(1L)))) {
+    return(as.matrix(x))
+  }
+  out <- vapply(x, function(col) {
+    vapply(as.list(if (is.factor(col)) as.character(col) else col),
+           .apsim_fmt_value, character(1L))
+  }, character(nrow(x)))
+  matrix(out, nrow = nrow(x), dimnames = list(NULL, names(x)))
 }
 
 #' Bind a list of per-realisation observation vectors into a matrix
@@ -297,9 +317,9 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
       class = "apsimR_all_runs_failed"))
   }
   obs_names <- names(ok[[1L]])
-  nobs <- length(obs_names)
+  nobs <- length(ok[[1L]])
   mat <- matrix(NA_real_, nrow = length(rows), ncol = nobs,
-                dimnames = list(NULL, obs_names))
+                dimnames = if (!is.null(obs_names)) list(NULL, obs_names))
   for (i in which(!failed)) {
     mat[i, ] <- as.numeric(rows[[i]])
   }
@@ -320,6 +340,10 @@ apsim_forward_model <- function(sim, parm_paths, output, report = NULL,
 .apsim_order_outputs <- function(r, wanted, n) {
   if (is.null(r) || inherits(r, "apsim_failed_run")) {
     return(r)
+  }
+  if (!is.null(names(r)) && (anyNA(names(r)) || any(!nzchar(names(r))))) {
+    return(.apsim_failed_run(
+      "`output` must return a name for every value or for none"))
   }
   same <- length(r) == n && is.null(names(r)) == is.null(wanted) &&
     setequal(names(r), wanted) &&

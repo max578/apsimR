@@ -24,7 +24,7 @@ apsim_forward_model(
 report to its observation vector, or a character vector of report column
 names (reduced by \code{reduce}). The function must return the same names in every
 run. Column names need a report of one simulation; for a file that holds
-several, give a function.}
+several, give a function or your own \code{reduce}.}
 
 \item{report}{Character report-table name, or \code{NULL} for the first report.}
 
@@ -48,7 +48,8 @@ is an \verb{nreal x nobs} numeric matrix. Each row is one APSIM run with those
 values; failed runs become \code{NA} rows, and the result then has an attribute
 \code{"failures"} with the reason of each, named by its row. Columns of \code{theta} with
 names are paired with \code{parm_paths} by name, and a name that matches nothing is an
-error; without names they are paired by position. \code{theta} may also be a character
+error; without names, or with the names \code{par1}, \code{par2}, ... that PESTO gives to an
+ensemble without names, they are paired by position. \code{theta} may also be a character
 matrix, for values such as dates. \code{\link[=apsim_calibrate]{apsim_calibrate()}}, \code{\link[=apsim_sensitivity]{apsim_sensitivity()}} and
 \code{\link[=apsim_emulate]{apsim_emulate()}} use this function, and you can give the result to
 \code{PESTO::pesto_ies_callback()}.

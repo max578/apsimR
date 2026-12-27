@@ -13,6 +13,10 @@
     * `apsim_calibrate()` uses the names of `weights`, `obs_sd`, `lower` and
       `upper`, and keeps each weight with its observation when another observation
       is missing.
+    * `apsim_ground_truth()` takes one value for `control` and one for `treated`.
+      Several values were spread over the units and the effects mixed up.
+    * `target` must be one of the outputs. The Morris method took the first of
+      several names.
     * Runs whose `output` function returns its values in another order are put in
       order. A run that returns other names counts as failed.
 * `lower`, `upper`, `weights` and `obs_sd` must have one value or one for each
@@ -27,10 +31,14 @@
   when an observation matches several simulated rows, and warns about observations
   without a match. Pairs with a missing value give a warning, infinite values an
   error.
-* A column name as `output` is an error for a report of several simulations. It
-  gave the last row, which belongs to one of them. Give a function instead.
+* A column name as `output` does not work for a report of several simulations: each
+  run fails with a message that says so. It gave the last row, which belongs to one
+  of them. Give a function, or your own `reduce` in `apsim_forward_model()`.
 * Numbers stored as a factor are read by their labels. Their internal codes were
   used.
+* `apsim_emulate(backend = "pesto")` works; it always stopped with "Not a matrix".
+* `apsim_run()` stops when `changes` has no names. It ignored them.
+* Settings in a table that also holds text keep all digits of their numbers.
 * `apsim_estimate()` fits the Mitscherlich curve whatever the unit of `x`. It says
   when `x` has too few distinct values, and warns about rows with missing values.
 * The Sobol method of `apsim_sensitivity()` returns `NA` with a warning when the

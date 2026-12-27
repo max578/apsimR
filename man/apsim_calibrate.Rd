@@ -42,11 +42,13 @@ names (see \code{\link[=apsim_forward_model]{apsim_forward_model()}}).}
 \item{obs_sd}{Numeric observation standard deviation(s): one value for all, one
 per observation in the order of \code{observed}, or a vector with its names. The
 default is ten percent of each \verb{|observed|}. An observed zero has no such
-default, so give \code{obs_sd} then.}
+default, so give \code{obs_sd} then. Give it for a value close to zero as well: ten
+percent of it is so small that this one observation decides the fit.}
 
 \item{weights}{Optional misfit weights for the \code{optim} backend, given in the same
 ways as \code{obs_sd}: zero or more, and not all zero. The default is \code{1 / obs_sd^2}.
-The \code{ies} backend weights by \code{1 / obs_sd} and stops if \code{weights} is given.}
+The \code{ies} backend weights by \code{1 / obs_sd} and stops if \code{weights} is given, also
+when \code{"auto"} chose it.}
 
 \item{backend}{Character: \code{"auto"} (default -- \code{ies} if \code{PESTO} is installed,
 else \code{optim}), \code{"ies"}, or \code{"optim"}.}

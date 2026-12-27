@@ -148,7 +148,7 @@
       predict = function(gp, x) .apsim_gp_predict(gp, x)),
     pesto = list(
       train = function(X, y) PESTO::train_gp_surrogate(as.matrix(X),
-                                                       as.numeric(y)),
+                                                       matrix(as.numeric(y))),
       predict = function(gp, x) {
         p <- PESTO::predict_gp_surrogate(gp, as.matrix(x))
         list(mean = as.numeric(p$mean),
@@ -297,7 +297,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   if (is_apsim_abstention(obs)) {
     return(obs)
   }
-  col <- target %||% colnames(obs)[[1L]]
+  col <- .apsim_target_col(obs, target)
   y <- obs[, col]
   keep <- is.finite(y)
   if (sum(keep) < 3L) {
@@ -324,7 +324,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
 
   apsim_emulator(
     backend = backend, parm_paths = parm_paths,
-    target = col, X = x, y = as.numeric(y), gp = gp, loo = loo,
+    target = if (is.character(col)) col else "output", X = x, y = as.numeric(y), gp = gp, loo = loo,
     failed = failed, apsim_version = apsim_version(),
     emitter_version = as.character(utils::packageVersion("apsimR")))
 }
@@ -338,7 +338,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
 #' @importFrom stats predict
 S7::method(predict, apsim_emulator) <- function(object, newdata, ...) {
   impl <- .apsim_emulator_backend(object@backend)
-  x <- .apsim_as_theta(newdata, object@parm_paths)
+  x <- .apsim_as_theta(newdata, object@parm_paths, "newdata")
   x[] <- .apsim_numbers(c(x), "newdata")
   storage.mode(x) <- "double"
   p <- impl$predict(object@gp, x)

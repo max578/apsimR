@@ -118,6 +118,12 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
     stop("`assignment = \"confounded\"` needs `confounder` to name a `units` ",
          "column.", call. = FALSE)
   }
+  if (!is.numeric(prob) || length(prob) != 1L || is.na(prob) || prob < 0 ||
+      prob > 1) {
+    stop("`prob` must be a single number between 0 and 1.", call. = FALSE)
+  }
+  control <- .apsim_arm_value(control, "control")
+  treated <- .apsim_arm_value(treated, "treated")
   if (!is.null(seed)) {
     set.seed(as.integer(seed))
   }
@@ -129,6 +135,16 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
   }
   .apsim_osse(fm, treatment, control, treated, units, target, assignment, prob,
               confounder, confound_strength, seed, max_fail_frac)
+}
+
+#' The one value of `treatment` in an arm of the study
+#' @noRd
+#' @keywords internal
+.apsim_arm_value <- function(x, what) {
+  if (length(x) != 1L || is.na(x)) {
+    stop("`", what, "` must be one value.", call. = FALSE)
+  }
+  if (is.factor(x)) utils::type.convert(as.character(x), as.is = TRUE) else x
 }
 
 # --- design core + print -----------------------------------------------------
@@ -151,15 +167,17 @@ apsim_ground_truth <- function(sim, treatment, control, treated, units, output,
                         max_fail_frac = 1) {
   # Both potential outcomes for every unit: a control block and a treated block,
   # evaluated in one forward call (one APSIM run per row).
-  covar <- as.matrix(units)
-  nu <- nrow(covar)
-  theta <- rbind(cbind(control, covar), cbind(treated, covar))
+  nu <- nrow(units)
+  arm <- function(value) {
+    .apsim_settings_matrix(cbind(data.frame(rep(value, nu)), units))
+  }
+  theta <- rbind(arm(control), arm(treated))
   colnames(theta) <- c(treatment, names(units))
   obs <- .apsim_or_abstain(fm(theta), "apsim_ground_truth")
   if (is_apsim_abstention(obs)) {
     return(obs)
   }
-  col <- target %||% colnames(obs)[[1L]]
+  col <- .apsim_target_col(obs, target)
   y <- obs[, col]
   y0 <- y[seq_len(nu)]
   y1 <- y[nu + seq_len(nu)]
