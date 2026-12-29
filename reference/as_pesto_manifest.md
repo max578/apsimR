@@ -28,8 +28,9 @@ as_pesto_manifest(x)
 
 A
 [`PESTO::pesto_ensemble_manifest`](https://max578.github.io/PESTO/reference/pesto_ensemble_manifest.html),
-or an `apsim_abstention` with reason `"runtime_unavailable"` (PESTO is
-not installed) or `"feature_unsupported"` (the result has no ensemble).
+or an `apsim_abstention` with reason `"runtime_unavailable"` (PESTO
+0.13.0 or later is not installed) or `"feature_unsupported"` (the result
+has no ensemble).
 
 ## See also
 

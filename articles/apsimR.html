@@ -315,13 +315,14 @@ the function warns and returns the best run so far.</li>
 <li>
 <code>backend = "ies"</code> gives an ensemble of parameter sets
 that shows how uncertain the estimate is. It uses the iterative ensemble
-smoother of the PESTO package and is the default when PESTO is
-installed.</li>
+smoother of the PESTO package and is the default when PESTO is installed
+(0.13.0 or later).</li>
 </ul>
-<p>Several observations can be fitted together: give a named vector. The
-example shows the call. With a single yield there is nothing to choose
-between two sets of parameters that both reach it, so a real calibration
-needs more observations than parameters.</p>
+<p>Several observations can be fitted together: give a named vector, in
+any order, whose names are those of the outputs. The example shows the
+call. With a single yield there is nothing to choose between two sets of
+parameters that both reach it, so a real calibration needs more
+observations than parameters.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/apsim_calibrate.html">apsim_calibrate</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/apsim_example.html">apsim_example</a></span><span class="op">(</span><span class="st">"Wheat"</span><span class="op">)</span>,</span>
@@ -435,7 +436,7 @@ values. It reports the size of the error (RMSE, MAE), its direction
 (Nash-Sutcliffe efficiency, Willmott’s index of agreement, RSR), and
 gives a grade. Simulated values can be the result of
 <code><a href="../reference/apsim_predict.html">apsim_predict()</a></code>, a data frame or a vector; <code>by</code>
-joins two data frames, for example by date.</p>
+matches the rows of two tables, for example by date.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.1</span>, <span class="fl">3.4</span>, <span class="fl">4.0</span>, <span class="fl">5.2</span>, <span class="fl">6.1</span><span class="op">)</span></span>
 <span><span class="va">simulated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">3.6</span>, <span class="fl">3.8</span>, <span class="fl">5.1</span>, <span class="fl">5.9</span><span class="op">)</span></span>

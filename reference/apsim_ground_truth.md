@@ -45,8 +45,8 @@ apsim_ground_truth(
 
 - control, treated:
 
-  Numeric values of `treatment` under control (`W = 0`) and treatment
-  (`W = 1`).
+  The one value of `treatment` under control (`W = 0`), and the one
+  under treatment (`W = 1`).
 
 - units:
 

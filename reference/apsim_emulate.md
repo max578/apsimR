@@ -5,7 +5,9 @@ surrogate mapping the `parm_paths` parameters to a single scalar output,
 and returns it with leave-one-out diagnostics. The default `exact`
 backend needs no extra package; `pesto` uses PESTO's surrogate when
 installed. Predict at new parameters with
-[`predict()`](https://rdrr.io/r/stats/predict.html).
+[`predict()`](https://rdrr.io/r/stats/predict.html): columns of
+`newdata` with names are paired with `parm_paths` by name, and columns
+without names by position.
 
 ## Usage
 
@@ -38,7 +40,8 @@ apsim_emulate(
 
 - lower, upper:
 
-  Numeric box bounds aligned to `parm_paths` (recycled from length one).
+  Numeric bounds: one value for all parameters, one per parameter in the
+  order of `parm_paths`, or a vector named by `parm_paths`.
 
 - output:
 
@@ -85,7 +88,8 @@ apsim_emulate(
 
 An `apsim_emulator`, or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
-when the simulator (or, for `backend = "pesto"`, PESTO) is unavailable.
+when the simulator (or, for `backend = "pesto"`, PESTO 0.13.0 or later)
+is unavailable.
 
 ## Failed runs
 

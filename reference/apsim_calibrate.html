@@ -87,13 +87,14 @@ vector and, optionally, <code>obs_sd</code> or <code>weights</code> for each.</p
 
 
 <dt id="arg-lower-upper">lower, upper<a class="anchor" aria-label="anchor" href="#arg-lower-upper"></a></dt>
-<dd><p>Numeric box bounds aligned to <code>parm_paths</code> (recycled from
-length one).</p></dd>
+<dd><p>Numeric bounds: one value for all parameters, one per
+parameter in the order of <code>parm_paths</code>, or a vector named by <code>parm_paths</code>.</p></dd>
 
 
 <dt id="arg-observed">observed<a class="anchor" aria-label="anchor" href="#arg-observed"></a></dt>
-<dd><p>Named numeric vector of observed target values; the names must
-match what <code>output</code> produces.</p></dd>
+<dd><p>Named numeric vector of observed target values. Each name must
+be one that <code>output</code> produces; one that is not stops the calibration. Missing
+values are left out, with their <code>obs_sd</code> and <code>weights</code>.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
@@ -103,20 +104,24 @@ names (see <code><a href="apsim_forward_model.html">apsim_forward_model()</a></c
 
 
 <dt id="arg-obs-sd">obs_sd<a class="anchor" aria-label="anchor" href="#arg-obs-sd"></a></dt>
-<dd><p>Numeric observation standard deviation(s): a scalar or a vector
-aligned to <code>observed</code>. Defaults to ten percent of each <code>|observed|</code> (floored
-away from zero) when <code>NULL</code>.</p></dd>
+<dd><p>Numeric observation standard deviation(s): one value for all, one
+per observation in the order of <code>observed</code>, or a vector with its names. The
+default is ten percent of each <code>|observed|</code>. An observed zero has no such
+default, so give <code>obs_sd</code> then. Give it for a value close to zero as well: ten
+percent of it is so small that this one observation decides the fit.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
-<dd><p>Optional misfit weights aligned to <code>observed</code> for the <code>optim</code>
-backend; defaults to <code>1 / obs_sd^2</code>. The <code>ies</code> backend always weights by
-<code>1 / obs_sd</code>.</p></dd>
+<dd><p>Optional misfit weights for the <code>optim</code> backend, given in the same
+ways as <code>obs_sd</code>: zero or more, and not all zero. The default is <code>1 / obs_sd^2</code>.
+The <code>ies</code> backend weights by <code>1 / obs_sd</code> and stops if <code>weights</code> is given, also
+when <code>"auto"</code> chose it.</p></dd>
 
 
 <dt id="arg-backend">backend<a class="anchor" aria-label="anchor" href="#arg-backend"></a></dt>
 <dd><p>Character: <code>"auto"</code> (default – <code>ies</code> if <code>PESTO</code> is installed,
-else <code>optim</code>), <code>"ies"</code>, or <code>"optim"</code>.</p></dd>
+else <code>optim</code>), <code>"ies"</code>, or <code>"optim"</code>. <code>ies</code> needs <code>PESTO</code> 0.13.0 or later
+and abstains with an older one.</p></dd>
 
 
 <dt id="arg-n-real">n_real<a class="anchor" aria-label="anchor" href="#arg-n-real"></a></dt>
@@ -163,6 +168,15 @@ settings that failed are in <code>metadata$failed</code>.</p></dd>
 <code>params</code> holds the point estimate (<code>optim</code>) or the posterior ensemble
 (<code>ies</code>), or an <code><a href="apsim_abstention.html">apsim_abstention()</a></code> when the simulator (or, for <code>ies</code>, PESTO)
 is unavailable.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="bounds-in-the-ies-backend">Bounds in the <code>ies</code> backend<a class="anchor" aria-label="anchor" href="#bounds-in-the-ies-backend"></a></h2>
+
+
+<p>The smoother can move a parameter set out of the box. The simulator then runs
+at the nearest point of the box, and that point is returned.
+<code>metadata$n_at_bound</code> counts such sets for each parameter. You are warned when
+they are more than half: the bound and not the data then sets the estimate.</p>
     </div>
     <div class="section level2">
     <h2 id="how-the-optim-backend-searches">How the <code>optim</code> backend searches<a class="anchor" aria-label="anchor" href="#how-the-optim-backend-searches"></a></h2>

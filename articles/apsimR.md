@@ -199,12 +199,14 @@ observations, within the ranges you give. There are two ways:
   and returns the best run so far.
 - `backend = "ies"` gives an ensemble of parameter sets that shows how
   uncertain the estimate is. It uses the iterative ensemble smoother of
-  the PESTO package and is the default when PESTO is installed.
+  the PESTO package and is the default when PESTO is installed (0.13.0
+  or later).
 
-Several observations can be fitted together: give a named vector. The
-example shows the call. With a single yield there is nothing to choose
-between two sets of parameters that both reach it, so a real calibration
-needs more observations than parameters.
+Several observations can be fitted together: give a named vector, in any
+order, whose names are those of the outputs. The example shows the call.
+With a single yield there is nothing to choose between two sets of
+parameters that both reach it, so a real calibration needs more
+observations than parameters.
 
 ``` r
 
@@ -335,8 +337,8 @@ skill compared with the observed mean (Nash-Sutcliffe efficiency,
 Willmott’s index of agreement, RSR), and gives a grade. Simulated values
 can be the result of
 [`apsim_predict()`](https://max578.github.io/apsimR/reference/apsim_predict.md),
-a data frame or a vector; `by` joins two data frames, for example by
-date.
+a data frame or a vector; `by` matches the rows of two tables, for
+example by date.
 
 ``` r
 

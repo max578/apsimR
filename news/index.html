@@ -34,7 +34,41 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="apsimr-development-version">apsimR (development version)<a class="anchor" aria-label="anchor" href="#apsimr-development-version"></a></h2>
+<ul><li>apsimR needs PESTO 0.13.0 or later for <code>apsim_calibrate(backend = "ies")</code>, <code>apsim_emulate(backend = "pesto")</code> and <code><a href="../reference/as_pesto_manifest.html">as_pesto_manifest()</a></code>. Earlier versions could give a wrong posterior without a warning. With one of them installed these functions now return an <code>apsim_abstention</code> that names both versions; the default backend of <code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> does too, and does not change to <code>optim</code>.</li>
+<li>Values are paired by name, and a name that matches nothing is an error. Results of these calls could be wrong before without a message:
 <ul><li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> on an emulator and the function that <code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code> returns now use the column names of their input. They used the order of the columns. The names <code>par1</code>, <code>par2</code>, … that PESTO gives to an ensemble without names still go by position.</li>
+<li>
+<code><a href="../reference/apsim_validate.html">apsim_validate()</a></code> uses <code>by</code> when <code>predicted</code> is the result of <code><a href="../reference/apsim_predict.html">apsim_predict()</a></code>. It paired the rows by position.</li>
+<li>
+<code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> stops when a name in <code>observed</code> is not an output. With <code>backend = "ies"</code> and PESTO before 0.12.1, observations given in another order than the outputs were compared with the wrong output.</li>
+<li>
+<code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> uses the names of <code>weights</code>, <code>obs_sd</code>, <code>lower</code> and <code>upper</code>, and keeps each weight with its observation when another observation is missing.</li>
+<li>
+<code><a href="../reference/apsim_ground_truth.html">apsim_ground_truth()</a></code> takes one value for <code>control</code> and one for <code>treated</code>. Several values were spread over the units and the effects mixed up. <code>prob</code> must be one number between 0 and 1.</li>
+<li>
+<code>target</code> must be one of the outputs. The Morris method took the first of several names.</li>
+<li>Runs whose <code>output</code> function returns its values in another order are put in order. A run that returns other names counts as failed.</li>
+</ul></li>
+<li>
+<code>lower</code>, <code>upper</code>, <code>weights</code> and <code>obs_sd</code> must have one value or one for each parameter or observation. Longer vectors were cut and shorter ones repeated.</li>
+<li>
+<code><a href="../reference/apsim_calibrate.html">apsim_calibrate()</a></code> is stricter. <code>weights</code> must not be negative, and is an error with <code>backend = "ies"</code>, which ignored it. An observed value of 0 needs <code>obs_sd</code>: its default was so small that this one observation decided the fit. Infinite observations are an error.</li>
+<li>
+<code>apsim_calibrate(backend = "ies")</code> returns parameter sets inside <code>lower</code> and <code>upper</code>, and warns when more than half of them had to be moved back to a bound.</li>
+<li>
+<code>apsim_validate(by = )</code> works when the value columns have different names. It stops when an observation matches several simulated rows, and warns about observations without a match. Pairs with a missing value give a warning, infinite values an error.</li>
+<li>A column name as <code>output</code> does not work for a report of several simulations: each run fails with a message that says so. It gave the last row, which belongs to one of them. Give a function, or your own <code>reduce</code> in <code><a href="../reference/apsim_forward_model.html">apsim_forward_model()</a></code>.</li>
+<li>Numbers stored as a factor are read by their labels. Their internal codes were used.</li>
+<li>
+<code>apsim_emulate(backend = "pesto")</code> works; it always stopped with “Not a matrix”.</li>
+<li>
+<code><a href="../reference/apsim_run.html">apsim_run()</a></code> stops when <code>changes</code> has no names. It ignored them.</li>
+<li>Settings in a table that also holds text keep all digits of their numbers.</li>
+<li>
+<code><a href="../reference/apsim_estimate.html">apsim_estimate()</a></code> fits the Mitscherlich curve whatever the unit of <code>x</code>. It says when <code>x</code> has too few distinct values, and warns about rows with missing values.</li>
+<li>The Sobol method of <code><a href="../reference/apsim_sensitivity.html">apsim_sensitivity()</a></code> returns <code>NA</code> with a warning when the output is the same in every run. It stopped with an unclear error.</li>
+<li>
 <code>apsim_calibrate(backend = "ies")</code> no longer inflates the ensemble by default (<code>inflation = 0</code>, was <code>0.8</code>). The old default made the posterior several times too wide. Rerun earlier <code>ies</code> calibrations.</li>
 <li>
 <code>apsim_calibrate(backend = "ies")</code> works with PESTO 0.13.0, whose result leaves out the parameter sets that failed. <code>max_fail_frac</code> is now the share of parameter sets that failed, not of runs, and <code>metadata$failed</code> holds their settings.</li>

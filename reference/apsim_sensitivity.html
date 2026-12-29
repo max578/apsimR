@@ -85,8 +85,8 @@ use the <code>sensitivity</code> package over <code><a href="apsim_forward_model
 
 
 <dt id="arg-lower-upper">lower, upper<a class="anchor" aria-label="anchor" href="#arg-lower-upper"></a></dt>
-<dd><p>Numeric box bounds aligned to <code>parm_paths</code> (recycled from
-length one).</p></dd>
+<dd><p>Numeric bounds: one value for all parameters, one per
+parameter in the order of <code>parm_paths</code>, or a vector named by <code>parm_paths</code>.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
@@ -137,7 +137,8 @@ with more, the function abstains.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>apsim_manifest</code> with <code>inferential_target = "sensitivity"</code> whose
-<code>params</code> holds one row per factor with the requested indices, or an
+<code>params</code> holds one row per factor with the requested indices (the Sobol
+indices are <code>NA</code>, with a warning, when the output is the same in every run), or an
 <code><a href="apsim_abstention.html">apsim_abstention()</a></code> when the simulator is unavailable.</p>
     </div>
     <div class="section level2">

@@ -2,12 +2,15 @@
 
 Returns a function that runs APSIM for each row of a matrix of parameter
 values: `function(theta) -> obs`, where `theta` is an `nreal x npar`
-numeric matrix (one row per parameter realisation, columns aligned to
-`parm_paths`) and `obs` is an `nreal x nobs` numeric matrix. Each row is
-one APSIM run with those values; failed runs become `NA` rows, and the
-result then has an attribute `"failures"` with the reason of each, named
-by its row. `theta` may also be a character matrix, for values such as
-dates.
+numeric matrix (one row per parameter realisation) and `obs` is an
+`nreal x nobs` numeric matrix. Each row is one APSIM run with those
+values; failed runs become `NA` rows, and the result then has an
+attribute `"failures"` with the reason of each, named by its row.
+Columns of `theta` with names are paired with `parm_paths` by name, and
+a name that matches nothing is an error; without names, or with the
+names `par1`, `par2`, ... that PESTO gives to an ensemble without names,
+they are paired by position. `theta` may also be a character matrix, for
+values such as dates.
 [`apsim_calibrate()`](https://max578.github.io/apsimR/reference/apsim_calibrate.md),
 [`apsim_sensitivity()`](https://max578.github.io/apsimR/reference/apsim_sensitivity.md)
 and
@@ -44,7 +47,9 @@ apsim_forward_model(
 
   Either a `function(report) -> named numeric` reducing a run's report
   to its observation vector, or a character vector of report column
-  names (reduced by `reduce`).
+  names (reduced by `reduce`). The function must return the same names
+  in every run. Column names need a report of one simulation; for a file
+  that holds several, give a function or your own `reduce`.
 
 - report:
 

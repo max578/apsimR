@@ -4,10 +4,11 @@ Pairs predicted with observed values and reports goodness-of-fit metrics
 plus a grade of the performance. `predicted` may be an
 [`apsim_predict()`](https://max578.github.io/apsimR/reference/apsim_predict.md)
 manifest, a `data.frame`, or a numeric vector; `observed` a `data.frame`
-or numeric vector. When both are data frames and `by` is given, they are
-joined on that key (matching simulated and observed rows by, say, date)
-before scoring; otherwise the two columns are paired by position and
-must be equal length.
+or numeric vector. With `by`, simulated and observed rows are matched on
+that key, say the date, before scoring. Each observation is compared
+with one simulated value; when the key fits several, the call stops.
+Without `by` the two columns are paired by position and must be equal
+length.
 
 ## Usage
 
@@ -38,14 +39,20 @@ apsim_validate(
 
 - by:
 
-  Optional key column present in both data frames to join on before
-  pairing.
+  Optional character vector of key columns, present in both tables, to
+  match rows on.
 
 ## Value
 
 An `apsim_manifest` with `inferential_target = "validation"`: `params`
 holds the one-row metrics table, `outputs` the paired observed/predicted
 values, and `metadata$verdict` the performance grade.
+
+## Details
+
+Observations without a match, and pairs with a missing value, are left
+out with a warning; `metadata$n_unmatched` and `metadata$n_missing`
+count them. Infinite values are an error.
 
 ## The grade
 

@@ -42,7 +42,8 @@ apsim_sensitivity(
 
 - lower, upper:
 
-  Numeric box bounds aligned to `parm_paths` (recycled from length one).
+  Numeric bounds: one value for all parameters, one per parameter in the
+  order of `parm_paths`, or a vector named by `parm_paths`.
 
 - output:
 
@@ -93,7 +94,9 @@ apsim_sensitivity(
 ## Value
 
 An `apsim_manifest` with `inferential_target = "sensitivity"` whose
-`params` holds one row per factor with the requested indices, or an
+`params` holds one row per factor with the requested indices (the Sobol
+indices are `NA`, with a warning, when the output is the same in every
+run), or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator is unavailable.
 

@@ -43,12 +43,14 @@ apsim_calibrate(
 
 - lower, upper:
 
-  Numeric box bounds aligned to `parm_paths` (recycled from length one).
+  Numeric bounds: one value for all parameters, one per parameter in the
+  order of `parm_paths`, or a vector named by `parm_paths`.
 
 - observed:
 
-  Named numeric vector of observed target values; the names must match
-  what `output` produces.
+  Named numeric vector of observed target values. Each name must be one
+  that `output` produces; one that is not stops the calibration. Missing
+  values are left out, with their `obs_sd` and `weights`.
 
 - output:
 
@@ -59,20 +61,25 @@ apsim_calibrate(
 
 - obs_sd:
 
-  Numeric observation standard deviation(s): a scalar or a vector
-  aligned to `observed`. Defaults to ten percent of each `|observed|`
-  (floored away from zero) when `NULL`.
+  Numeric observation standard deviation(s): one value for all, one per
+  observation in the order of `observed`, or a vector with its names.
+  The default is ten percent of each `|observed|`. An observed zero has
+  no such default, so give `obs_sd` then. Give it for a value close to
+  zero as well: ten percent of it is so small that this one observation
+  decides the fit.
 
 - weights:
 
-  Optional misfit weights aligned to `observed` for the `optim` backend;
-  defaults to `1 / obs_sd^2`. The `ies` backend always weights by
-  `1 / obs_sd`.
+  Optional misfit weights for the `optim` backend, given in the same
+  ways as `obs_sd`: zero or more, and not all zero. The default is
+  `1 / obs_sd^2`. The `ies` backend weights by `1 / obs_sd` and stops if
+  `weights` is given, also when `"auto"` chose it.
 
 - backend:
 
   Character: `"auto"` (default – `ies` if `PESTO` is installed, else
-  `optim`), `"ies"`, or `"optim"`.
+  `optim`), `"ies"`, or `"optim"`. `ies` needs `PESTO` 0.13.0 or later
+  and abstains with an older one.
 
 - n_real:
 
@@ -120,6 +127,14 @@ An `apsim_manifest` with `inferential_target = "parameters"` whose
 (`ies`), or an
 [`apsim_abstention()`](https://max578.github.io/apsimR/reference/apsim_abstention.md)
 when the simulator (or, for `ies`, PESTO) is unavailable.
+
+## Bounds in the `ies` backend
+
+The smoother can move a parameter set out of the box. The simulator then
+runs at the nearest point of the box, and that point is returned.
+`metadata$n_at_bound` counts such sets for each parameter. You are
+warned when they are more than half: the bound and not the data then
+sets the estimate.
 
 ## How the `optim` backend searches
 

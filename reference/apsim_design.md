@@ -27,8 +27,8 @@ apsim_design(
 
 - lower, upper:
 
-  Numeric vectors of box bounds, each aligned to `parm_paths` (recycled
-  from length one).
+  Numeric bounds: one value for all parameters, one per parameter in the
+  order of `parm_paths`, or a vector named by `parm_paths`.
 
 - n:
 

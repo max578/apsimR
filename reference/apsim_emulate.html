@@ -3,11 +3,13 @@
 mapping the parm_paths parameters to a single scalar output, and returns it
 with leave-one-out diagnostics. The default exact backend needs no extra
 package; pesto uses PESTO's surrogate when installed. Predict at new
-parameters with predict()."><meta property="og:description" content="Runs APSIM at a space-filling design over [lower, upper], fits a GP surrogate
+parameters with predict(): columns of newdata with names are paired with
+parm_paths by name, and columns without names by position."><meta property="og:description" content="Runs APSIM at a space-filling design over [lower, upper], fits a GP surrogate
 mapping the parm_paths parameters to a single scalar output, and returns it
 with leave-one-out diagnostics. The default exact backend needs no extra
 package; pesto uses PESTO's surrogate when installed. Predict at new
-parameters with predict()."><meta property="og:image" content="https://max578.github.io/apsimR/logo.png"></head><body>
+parameters with predict(): columns of newdata with names are paired with
+parm_paths by name, and columns without names by position."><meta property="og:image" content="https://max578.github.io/apsimR/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -46,7 +48,8 @@ parameters with predict()."><meta property="og:image" content="https://max578.gi
 mapping the <code>parm_paths</code> parameters to a single scalar output, and returns it
 with leave-one-out diagnostics. The default <code>exact</code> backend needs no extra
 package; <code>pesto</code> uses PESTO's surrogate when installed. Predict at new
-parameters with <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</p>
+parameters with <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>: columns of <code>newdata</code> with names are paired with
+<code>parm_paths</code> by name, and columns without names by position.</p>
     </div>
 
     <div class="section level2">
@@ -80,8 +83,8 @@ parameters with <code><a href="https://rdrr.io/r/stats/predict.html" class="exte
 
 
 <dt id="arg-lower-upper">lower, upper<a class="anchor" aria-label="anchor" href="#arg-lower-upper"></a></dt>
-<dd><p>Numeric box bounds aligned to <code>parm_paths</code> (recycled from
-length one).</p></dd>
+<dd><p>Numeric bounds: one value for all parameters, one per
+parameter in the order of <code>parm_paths</code>, or a vector named by <code>parm_paths</code>.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
@@ -125,7 +128,7 @@ with more, the function abstains.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>apsim_emulator</code>, or an <code><a href="apsim_abstention.html">apsim_abstention()</a></code> when the simulator
-(or, for <code>backend = "pesto"</code>, PESTO) is unavailable.</p>
+(or, for <code>backend = "pesto"</code>, PESTO 0.13.0 or later) is unavailable.</p>
     </div>
     <div class="section level2">
     <h2 id="failed-runs">Failed runs<a class="anchor" aria-label="anchor" href="#failed-runs"></a></h2>

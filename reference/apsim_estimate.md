@@ -2,7 +2,8 @@
 
 Runs the file and fits a curve of the output `y` on the input `x`. The
 file must vary `x` itself, for example as a factorial over nitrogen
-rates. The default curve levels off as `x` increases.
+rates. The default curve levels off as `x` increases. Rows with a
+missing value are left out, with a warning.
 
 ## Usage
 
