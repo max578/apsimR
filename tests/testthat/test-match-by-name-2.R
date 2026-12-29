@@ -19,7 +19,7 @@ test_that("PESTO can call the forward model with an ensemble that has no names",
   expect_identical(as_theta(cbind(par1 = 1, par2 = 2), c("a", "b")),
                    cbind(a = 1, b = 2))
   expect_error(as_theta(cbind(par2 = 1, par1 = 2), c("a", "b")), "no match")
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   set.seed(1)
   fm <- function(theta) named_model(as_theta(theta, c("a", "b")))[, c(1L, 3L)]
   res <- suppressWarnings(PESTO::pesto_ies_callback(
@@ -49,7 +49,7 @@ test_that("outputs have a name each or none", {
 })
 
 test_that("a set that only lacks an output nobody observed has not failed", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   local_model(named_model)
   m <- apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 1,
                        observed = c(Yield = 0.6, Biomass = 6),
@@ -133,7 +133,7 @@ test_that("`target` names one output, and a single output needs no name", {
 })
 
 test_that("the pesto emulator can be trained and predicts", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   local_model(function(theta) cbind(Y = 1000 + 10 * theta[, 1L] + theta[, 2L]))
   em <- apsim_emulate(apsimx_fixture(), c("a", "b"), 0, 1, output = "Y",
                       n = 25L, backend = "pesto", seed = 1L)

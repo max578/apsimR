@@ -51,7 +51,8 @@ The \code{ies} backend weights by \code{1 / obs_sd} and stops if \code{weights} 
 when \code{"auto"} chose it.}
 
 \item{backend}{Character: \code{"auto"} (default -- \code{ies} if \code{PESTO} is installed,
-else \code{optim}), \code{"ies"}, or \code{"optim"}.}
+else \code{optim}), \code{"ies"}, or \code{"optim"}. \code{ies} needs \code{PESTO} 0.13.0 or later
+and abstains with an older one.}
 
 \item{n_real}{Integer ensemble size for the \code{ies} backend.}
 

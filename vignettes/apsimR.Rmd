@@ -208,7 +208,7 @@ your observations, within the ranges you give. There are two ways:
   run so far.
 - `backend = "ies"` gives an ensemble of parameter sets that shows how uncertain
   the estimate is. It uses the iterative ensemble smoother of the PESTO package
-  and is the default when PESTO is installed.
+  and is the default when PESTO is installed (0.13.0 or later).
 
 Several observations can be fitted together: give a named vector, in any order,
 whose names are those of the outputs. The example

@@ -65,7 +65,7 @@ test_that("bounds are paired by name and are not recycled or cut", {
 
 test_that("an observation that matches no output stops the calibration", {
   local_model(abc_model)
-  for (backend in c("optim", if (requireNamespace("PESTO", quietly = TRUE)) {
+  for (backend in c("optim", if (is.null(.apsim_pesto_problem())) {
     "ies"
   })) {
     expect_error(fit_abc(observed = c(b = 0.6, a = 0.3, c = 1),
@@ -77,7 +77,7 @@ test_that("an observation that matches no output stops the calibration", {
 })
 
 test_that("the smoother does not depend on the order of the observations", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   local_model(function(theta) {
     cbind(Yield = theta[, 1L], Other = 7, Biomass = theta[, 2L])
   })
@@ -114,7 +114,7 @@ test_that("unusable weights are refused", {
   expect_error(fit_abc(observed = o, weights = c(1, NA, 1)), "`weights`")
   expect_error(fit_abc(observed = o, weights = 0), "`weights`")
   expect_error(fit_abc(observed = o, obs_sd = c(1, NA, 1)), "`obs_sd`")
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   expect_error(fit_abc(observed = o, weights = 1, backend = "ies"),
                "`ies` backend does not use `weights`")
 })
@@ -138,7 +138,7 @@ test_that("observed values are numbers, not codes, and are finite", {
 })
 
 test_that("the posterior stays inside the bounds", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   seen <- new.env()
   local_model(function(theta) {
     seen$range <- range(seen$range, theta)

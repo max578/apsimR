@@ -39,7 +39,8 @@
 #'   The `ies` backend weights by `1 / obs_sd` and stops if `weights` is given, also
 #'   when `"auto"` chose it.
 #' @param backend Character: `"auto"` (default -- `ies` if `PESTO` is installed,
-#'   else `optim`), `"ies"`, or `"optim"`.
+#'   else `optim`), `"ies"`, or `"optim"`. `ies` needs `PESTO` 0.13.0 or later
+#'   and abstains with an older one.
 #' @param n_real Integer ensemble size for the `ies` backend.
 #' @param noptmax Integer number of ensemble-smoother iterations (`ies`).
 #' @param inflation Numeric in `[0, 1]`: how much of the ensemble's spread the `ies`
@@ -117,10 +118,10 @@ apsim_calibrate <- function(sim, parm_paths, lower, upper, observed, output,
   if (backend == "auto") {
     backend <- if (requireNamespace("PESTO", quietly = TRUE)) "ies" else "optim"
   }
-  if (backend == "ies" && !requireNamespace("PESTO", quietly = TRUE)) {
+  if (backend == "ies" && !is.null(problem <- .apsim_pesto_problem())) {
     return(apsim_abstention(
       "feature_unsupported",
-      "the `ies` backend needs the PESTO package; install it or use backend = 'optim'",
+      paste0("the `ies` backend ", problem, "; install it or use backend = 'optim'"),
       scope = "apsim_calibrate"))
   }
 

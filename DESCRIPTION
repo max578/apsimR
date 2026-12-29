@@ -38,7 +38,7 @@ Suggests:
     ggplot2,
     knitr,
     optimix (>= 0.1.0),
-    PESTO (>= 0.6.0),
+    PESTO (>= 0.13.0),
     rmarkdown,
     testthat (>= 3.0.0)
 Additional_repositories: https://max578.r-universe.dev

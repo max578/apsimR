@@ -51,7 +51,7 @@ with more, the function abstains.}
 }
 \value{
 An \code{apsim_emulator}, or an \code{\link[=apsim_abstention]{apsim_abstention()}} when the simulator
-(or, for \code{backend = "pesto"}, PESTO) is unavailable.
+(or, for \code{backend = "pesto"}, PESTO 0.13.0 or later) is unavailable.
 }
 \description{
 Runs APSIM at a space-filling design over \verb{[lower, upper]}, fits a GP surrogate

@@ -256,7 +256,7 @@ apsim_emulator <- S7::new_class(
 #' emulator has seen nothing there.
 #'
 #' @returns An `apsim_emulator`, or an [apsim_abstention()] when the simulator
-#'   (or, for `backend = "pesto"`, PESTO) is unavailable.
+#'   (or, for `backend = "pesto"`, PESTO 0.13.0 or later) is unavailable.
 #'
 #' @examplesIf apsimR::apsim_available()
 #' # Fitting an emulator runs the simulator at every design point, so the example
@@ -280,10 +280,10 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   backend <- match.arg(backend)
   parm_paths <- as.character(parm_paths)
-  if (backend == "pesto" && !requireNamespace("PESTO", quietly = TRUE)) {
+  if (backend == "pesto" && !is.null(problem <- .apsim_pesto_problem())) {
     return(apsim_abstention(
       "feature_unsupported",
-      "the `pesto` backend needs the PESTO package; install it or use backend = 'exact'",
+      paste0("the `pesto` backend ", problem, "; install it or use backend = 'exact'"),
       scope = "apsim_emulate"))
   }
 

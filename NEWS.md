@@ -1,5 +1,10 @@
 # apsimR (development version)
 
+* apsimR needs PESTO 0.13.0 or later for `apsim_calibrate(backend = "ies")`,
+  `apsim_emulate(backend = "pesto")` and `as_pesto_manifest()`. Earlier versions
+  could give a wrong posterior without a warning. With one of them installed these
+  functions now return an `apsim_abstention` that names both versions; the default
+  backend of `apsim_calibrate()` does too, and does not change to `optim`.
 * Values are paired by name, and a name that matches nothing is an error. Results
   of these calls could be wrong before without a message:
     * `predict()` on an emulator and the function that `apsim_forward_model()`

@@ -84,7 +84,7 @@ apsim_manifest <- S7::new_class(
 #' @param x An `apsim_manifest` object.
 #'
 #' @returns A `PESTO::pesto_ensemble_manifest`, or an `apsim_abstention` with
-#'   reason `"runtime_unavailable"` (PESTO is not installed) or
+#'   reason `"runtime_unavailable"` (PESTO 0.13.0 or later is not installed) or
 #'   `"feature_unsupported"` (the result has no ensemble).
 #'
 #' @seealso [as_orchestra_manifest()]
@@ -99,9 +99,9 @@ as_pesto_manifest <- function(x) {
   if (!S7::S7_inherits(x, apsim_manifest)) {
     stop("`x` must be an `apsim_manifest` object.", call. = FALSE)
   }
-  if (!requireNamespace("PESTO", quietly = TRUE)) {
-    return(apsim_abstention("runtime_unavailable",
-                            "PESTO is not installed", scope = "as_pesto_manifest"))
+  if (!is.null(problem <- .apsim_pesto_problem())) {
+    return(apsim_abstention("runtime_unavailable", paste("the PESTO manifest", problem),
+                            scope = "as_pesto_manifest"))
   }
   method <- .apsim_pesto_method(x@method)
   if (is.na(method)) {
