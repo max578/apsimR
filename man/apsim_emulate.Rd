@@ -24,8 +24,8 @@ apsim_emulate(
 
 \item{parm_paths}{Character vector of APSIM node paths (the emulator inputs).}
 
-\item{lower, upper}{Numeric box bounds aligned to \code{parm_paths} (recycled from
-length one).}
+\item{lower, upper}{Numeric bounds: one value for all parameters, one per
+parameter in the order of \code{parm_paths}, or a vector named by \code{parm_paths}.}
 
 \item{output}{A \verb{function(report) -> named numeric} or report column name(s)
 identifying the output (see \code{\link[=apsim_forward_model]{apsim_forward_model()}}).}
@@ -51,14 +51,15 @@ with more, the function abstains.}
 }
 \value{
 An \code{apsim_emulator}, or an \code{\link[=apsim_abstention]{apsim_abstention()}} when the simulator
-(or, for \code{backend = "pesto"}, PESTO) is unavailable.
+(or, for \code{backend = "pesto"}, PESTO 0.13.0 or later) is unavailable.
 }
 \description{
 Runs APSIM at a space-filling design over \verb{[lower, upper]}, fits a GP surrogate
 mapping the \code{parm_paths} parameters to a single scalar output, and returns it
 with leave-one-out diagnostics. The default \code{exact} backend needs no extra
 package; \code{pesto} uses PESTO's surrogate when installed. Predict at new
-parameters with \code{\link[=predict]{predict()}}.
+parameters with \code{\link[=predict]{predict()}}: columns of \code{newdata} with names are paired with
+\code{parm_paths} by name, and columns without names by position.
 }
 \section{Failed runs}{
 

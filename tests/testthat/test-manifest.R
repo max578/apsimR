@@ -47,7 +47,7 @@ test_that("as_pesto_manifest abstains cleanly without PESTO", {
 # them.
 
 test_that("an ensemble manifest bridges to a real PESTO manifest", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   m <- apsim_ensemble_manifest_fixture()
   p <- as_pesto_manifest(m)
   expect_false(is_apsim_abstention(p))
@@ -55,14 +55,14 @@ test_that("an ensemble manifest bridges to a real PESTO manifest", {
 })
 
 test_that("the bridged manifest verifies under PESTO's own hash recipe", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   p <- as_pesto_manifest(apsim_ensemble_manifest_fixture())
   expect_false(is_apsim_abstention(p))
   expect_true(isTRUE(PESTO::verify_manifest(p)$ok))
 })
 
 test_that("the bridge carries the ensemble across row for row", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   m <- apsim_ensemble_manifest_fixture()
   p <- as_pesto_manifest(m)
   expect_false(is_apsim_abstention(p))
@@ -74,7 +74,7 @@ test_that("the bridge carries the ensemble across row for row", {
 })
 
 test_that("the bridge maps the method onto PESTO's accepted enum", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   p <- as_pesto_manifest(apsim_ensemble_manifest_fixture())
   expect_false(is_apsim_abstention(p))
   # PESTO 0.10.1's validator accepts exactly these five tokens; an apsimR
@@ -86,7 +86,7 @@ test_that("the bridge maps the method onto PESTO's accepted enum", {
 })
 
 test_that("a result that is not an inversion abstains, naming the enum", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   res <- as_pesto_manifest(apsim_manifest_by_target()$predictions)
   expect_true(is_apsim_abstention(res))
   expect_identical(res$reason, "feature_unsupported")
@@ -95,7 +95,7 @@ test_that("a result that is not an inversion abstains, naming the enum", {
 })
 
 test_that("an inversion with no ensemble abstains, naming the requirement", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   bare <- apsim_manifest("parameters", "apsim:calibrate:ies",
                          params = data.frame(amount = c(80, 120, 160)))
   res <- as_pesto_manifest(bare)
@@ -105,7 +105,7 @@ test_that("an inversion with no ensemble abstains, naming the requirement", {
 })
 
 test_that("the ies backend's own manifest bridges end to end", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   # A cheap linear forward model stands in for APSIM so the ensemble smoother
   # runs in the ordinary suite: theta -> (Yield, Biomass). No simulator needed.
   fm <- function(theta) {

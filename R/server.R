@@ -329,11 +329,17 @@ apsim_server <- function(sim, port = NULL, timeout = 30) {
 #' @export
 apsim_run <- function(server, changes = NULL) {
   .srv_check_open(server)
+  if (length(changes) &&
+      (is.null(names(changes)) || any(!nzchar(names(changes))))) {
+    stop("`changes` must be a named list of `path = value`.", call. = FALSE)
+  }
   con <- server$con
   .srv_send_str(con, "RUN")
   .srv_expect_ack(con)
   for (path in names(changes)) {
-    .srv_send_replacement(con, path, changes[[path]])
+    value <- changes[[path]]
+    .srv_send_replacement(con, path,
+                          if (is.factor(value)) as.character(value) else value)
   }
   .srv_send_str(con, "FIN")
   .srv_expect_ack(con)

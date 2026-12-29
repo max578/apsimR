@@ -26,7 +26,7 @@ test_that("the optim backend reaches the target and emits a parameters manifest"
 })
 
 test_that("the ies backend returns a posterior ensemble matching the target", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   m <- apsimR:::.apsim_calibrate_ies(
     analytic_fm, c("a", "b"), c(0, 0), c(5, 5),
     observed = c(y = 5), obs_sd = c(y = 0.2), n_real = 20L, noptmax = 3L,
@@ -38,7 +38,7 @@ test_that("the ies backend returns a posterior ensemble matching the target", {
 })
 
 test_that("the ies posterior has the right spread by default", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   expect_identical(formals(apsim_calibrate)$inflation, 0)
 
   # y = a with a tight observation, so the posterior sd of `a` is `obs_sd`.
@@ -66,7 +66,7 @@ test_that("optim recovers a fertiliser rate from a target yield", {
   truth <- apsim_forward_model(f, "[Fertilise at sowing].Script.Amount",
                                output = "Yield")
   skip_if(is_apsim_abstention(truth), "forward model unavailable")
-  target <- truth(matrix(120, 1L, 1L))[1L, 1L]
+  target <- truth(matrix(120, 1L, 1L))[[1L, 1L]]
   m <- apsim_calibrate(f, "[Fertilise at sowing].Script.Amount",
                        lower = 0, upper = 250, observed = c(Yield = target),
                        output = "Yield", backend = "optim", seed = 1L)
@@ -120,12 +120,15 @@ test_that("a forward model with the wrong number of outputs is an error", {
   expect_error(
     apsim_calibrate(apsimx_fixture(), c("a", "b"), 0, 5,
                     observed = c(y = 5), output = "y", backend = "optim"),
-    "returned 2 observation")
+    "no output named `y`.*outputs are: p, q")
 })
 
-test_that("predictions without names are aligned by position", {
-  pred <- apsimR:::.apsim_align_pred(c(1, 2), c(y = 1, z = 2))
-  expect_identical(pred, c(y = 1, z = 2))
+test_that("only a single prediction can do without a name", {
+  one <- apsimR:::.apsim_align_pred(matrix(1), "y")
+  expect_identical(one, cbind(y = 1))
+  expect_error(apsimR:::.apsim_align_pred(matrix(1:2, 1L), c("y", "z")), "names")
+  expect_error(apsimR:::.apsim_align_pred(cbind(y = 1, y = 2), "y"),
+               "more than one")
 })
 
 # The optimiser against a simulator that behaves as APSIM does: the output
@@ -227,7 +230,7 @@ test_that("the limit on runs is checked", {
 })
 
 test_that("the ensemble smoother reports its failed runs, and abstains on many", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   flaky <- function(cut) {
     function(theta) {
       out <- analytic_fm(theta)
@@ -263,7 +266,7 @@ test_that("optim follows a curved valley to its end and reports that it finished
 })
 
 test_that("an ensemble returns only the parameter sets that ran", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   fm <- function(theta) {
     out <- cbind(y = 2 * theta[, 1L] + theta[, 2L])
     out[theta[, 1L] > 0.7, ] <- NA_real_
@@ -287,7 +290,7 @@ test_that("an ensemble returns only the parameter sets that ran", {
 })
 
 test_that("the failure limit counts parameter sets, however often each one ran", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   local_analytic_forward_model(function(theta) {
     out <- cbind(y = 2 * theta[, 1L] + theta[, 2L])
     out[theta[, 1L] > 0.7, ] <- NA_real_
@@ -313,7 +316,7 @@ test_that("the failure limit counts parameter sets, however often each one ran",
 })
 
 test_that("an ensemble whose runs all fail at the last step abstains", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   calls <- 0L
   local_analytic_forward_model(function(theta) {
     calls <<- calls + 1L
@@ -332,7 +335,7 @@ test_that("an ensemble whose runs all fail at the last step abstains", {
 })
 
 test_that("an ensemble that PESTO gives up on abstains", {
-  skip_if_not_installed("PESTO")
+  skip_if_not_installed("PESTO", "0.13.0")
   for (cut in c(-1, 0.1)) {
     local_analytic_forward_model(function(theta) {
       out <- cbind(y = theta[, 1L] + theta[, 2L])

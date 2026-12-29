@@ -11,7 +11,7 @@ as_pesto_manifest(x)
 }
 \value{
 A \code{PESTO::pesto_ensemble_manifest}, or an \code{apsim_abstention} with
-reason \code{"runtime_unavailable"} (PESTO is not installed) or
+reason \code{"runtime_unavailable"} (PESTO 0.13.0 or later is not installed) or
 \code{"feature_unsupported"} (the result has no ensemble).
 }
 \description{

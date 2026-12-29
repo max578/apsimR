@@ -16,8 +16,8 @@ apsim_design(
 \arguments{
 \item{parm_paths}{Character vector of APSIM node paths (the design columns).}
 
-\item{lower, upper}{Numeric vectors of box bounds, each aligned to \code{parm_paths}
-(recycled from length one).}
+\item{lower, upper}{Numeric bounds: one value for all parameters, one per
+parameter in the order of \code{parm_paths}, or a vector named by \code{parm_paths}.}
 
 \item{n}{Integer. For \code{method = "lhs"} / \code{"random"}, the number of points; for
 \code{method = "grid"}, the number of points per dimension (so the design has

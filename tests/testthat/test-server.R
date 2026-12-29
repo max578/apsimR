@@ -89,7 +89,7 @@ test_that("apsim_run sends each override with the type tag for its class", {
   ack <- enc_str("ACK")
   changes <- list(rate = 1.5, n = 7L, cultivar = "Hartog",
                   sow = as.Date("2020-05-02"), irrigate = TRUE,
-                  depths = c(150, 300))
+                  depths = c(150, 300), site = factor("Roma"))
   # one ACK for RUN, three per override, one for FIN, then the result FIN
   peer_send(p$peer, c(ack, rep(ack, 3L * length(changes)), ack,
                       enc_str("FIN")))
@@ -102,6 +102,7 @@ test_that("apsim_run sends each override with the type tag for its class", {
     enc_str("sow"), enc_int(3L), enc_int(20200502L),
     enc_str("irrigate"), enc_int(2L), as.raw(1L),
     enc_str("depths"), enc_int(6L), enc_int(16L), enc_dbl(c(150, 300)),
+    enc_str("site"), enc_int(4L), enc_str("Roma"),
     enc_str("FIN"))
   expect_identical(readBin(p$peer, "raw", length(expected)), expected)
 })

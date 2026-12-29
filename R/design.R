@@ -15,8 +15,8 @@
 #' parameter. Random settings are drawn independently.
 #'
 #' @param parm_paths Character vector of APSIM node paths (the design columns).
-#' @param lower,upper Numeric vectors of box bounds, each aligned to `parm_paths`
-#'   (recycled from length one).
+#' @param lower,upper Numeric bounds: one value for all parameters, one per
+#'   parameter in the order of `parm_paths`, or a vector named by `parm_paths`.
 #' @param n Integer. For `method = "lhs"` / `"random"`, the number of points; for
 #'   `method = "grid"`, the number of points per dimension (so the design has
 #'   `n ^ length(parm_paths)` rows).
@@ -40,12 +40,7 @@ apsim_design <- function(parm_paths, lower, upper, n = 20L,
   if (!npar || any(!nzchar(parm_paths))) {
     stop("`parm_paths` must be a non-empty character vector.", call. = FALSE)
   }
-  lower <- rep_len(as.numeric(lower), npar)
-  upper <- rep_len(as.numeric(upper), npar)
-  if (any(!is.finite(lower)) || any(!is.finite(upper)) || any(upper <= lower)) {
-    stop("`lower` and `upper` must be finite with `upper > lower` elementwise.",
-         call. = FALSE)
-  }
+  box <- .apsim_bounds(lower, upper, parm_paths)
   n <- as.integer(n)
   if (length(n) != 1L || is.na(n) || n < 1L) {
     stop("`n` must be a positive integer scalar.", call. = FALSE)
@@ -63,7 +58,8 @@ apsim_design <- function(parm_paths, lower, upper, n = 20L,
       as.matrix(expand.grid(axis, KEEP.OUT.ATTRS = FALSE))
     })
 
-  design <- sweep(sweep(unit, 2L, upper - lower, `*`), 2L, lower, `+`)
+  design <- sweep(sweep(unit, 2L, box$upper - box$lower, `*`), 2L, box$lower,
+                  `+`)
   colnames(design) <- parm_paths
   design
 }

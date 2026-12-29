@@ -25,8 +25,8 @@
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths (the factors).
-#' @param lower,upper Numeric box bounds aligned to `parm_paths` (recycled from
-#'   length one).
+#' @param lower,upper Numeric bounds: one value for all parameters, one per
+#'   parameter in the order of `parm_paths`, or a vector named by `parm_paths`.
 #' @param output A `function(report) -> named numeric` or report column name(s)
 #'   identifying the output (see [apsim_forward_model()]).
 #' @param target Character naming the single output column to analyse when
@@ -55,7 +55,8 @@
 #' then describes only the part of the box where the simulator runs.
 #'
 #' @returns An `apsim_manifest` with `inferential_target = "sensitivity"` whose
-#'   `params` holds one row per factor with the requested indices, or an
+#'   `params` holds one row per factor with the requested indices (the Sobol
+#'   indices are `NA`, with a warning, when the output is the same in every run), or an
 #'   [apsim_abstention()] when the simulator is unavailable.
 #'
 #' @examplesIf apsimR::apsim_available()
@@ -83,11 +84,9 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   parm_paths <- as.character(parm_paths)
   npar <- length(parm_paths)
-  lower <- rep_len(as.numeric(lower), npar)
-  upper <- rep_len(as.numeric(upper), npar)
-  if (any(upper <= lower)) {
-    stop("`upper` must exceed `lower` elementwise.", call. = FALSE)
-  }
+  box <- .apsim_bounds(lower, upper, parm_paths)
+  lower <- box$lower
+  upper <- box$upper
   if (npar < 2L && method != "morris") {
     stop("the Sobol method needs at least two parameters in `parm_paths`.",
          call. = FALSE)
@@ -102,7 +101,7 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
   }
   scalar_model <- function(x) {
     obs <- fm(x)
-    col <- target %||% colnames(obs)[[1L]]
+    col <- .apsim_target_col(obs, target)
     structure(as.numeric(obs[, col]), failures = attr(obs, "failures"))
   }
 
@@ -233,12 +232,17 @@ apsim_sensitivity <- function(sim, parm_paths, lower, upper, output,
     so$X1 <- so$X1[base, , drop = FALSE]
     so$X2 <- so$X2[base, , drop = FALSE]
     so$X <- so$X[found$keep, , drop = FALSE]
-    so <- sensitivity::tell(so, as.numeric(y)[found$keep])
-    data.frame(
-      parameter = parm_paths,
-      S = so$S[["original"]],
-      T = so$T[["original"]],
-      row.names = NULL, check.names = FALSE)
+    y <- as.numeric(y)[found$keep]
+    share <- if (min(y) == max(y)) {
+      warning("the output did not change in any run, so its variance cannot be ",
+              "divided among the parameters: `S` and `T` are NA.", call. = FALSE)
+      list(S = NA_real_, T = NA_real_)
+    } else {
+      so <- sensitivity::tell(so, y)
+      list(S = so$S[["original"]], T = so$T[["original"]])
+    }
+    data.frame(parameter = parm_paths, S = share$S, T = share$T,
+               row.names = NULL, check.names = FALSE)
   }
   c(list(indices = indices, runs = runs), found)
 }

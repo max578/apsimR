@@ -21,8 +21,8 @@ simulated values.}
 \item{predicted_col, observed_col}{Column names when the corresponding input is a
 \code{data.frame}.}
 
-\item{by}{Optional key column present in both data frames to join on before
-pairing.}
+\item{by}{Optional character vector of key columns, present in both tables, to
+match rows on.}
 }
 \value{
 An \code{apsim_manifest} with \code{inferential_target = "validation"}: \code{params}
@@ -33,9 +33,15 @@ values, and \code{metadata$verdict} the performance grade.
 Pairs predicted with observed values and reports goodness-of-fit metrics plus a
 grade of the performance. \code{predicted} may be an \code{\link[=apsim_predict]{apsim_predict()}} manifest, a
 \code{data.frame}, or a numeric vector; \code{observed} a \code{data.frame} or numeric vector.
-When both are data frames and \code{by} is given, they are joined on that key
-(matching simulated and observed rows by, say, date) before scoring; otherwise
-the two columns are paired by position and must be equal length.
+With \code{by}, simulated and observed rows are matched on that key, say the date,
+before scoring. Each observation is compared with one simulated value; when the
+key fits several, the call stops. Without \code{by} the two columns are paired by
+position and must be equal length.
+}
+\details{
+Observations without a match, and pairs with a missing value, are left out with
+a warning; \code{metadata$n_unmatched} and \code{metadata$n_missing} count them. Infinite
+values are an error.
 }
 \section{The grade}{
  \code{metadata$verdict} is based on the Nash-Sutcliffe efficiency

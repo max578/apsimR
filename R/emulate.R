@@ -148,7 +148,7 @@
       predict = function(gp, x) .apsim_gp_predict(gp, x)),
     pesto = list(
       train = function(X, y) PESTO::train_gp_surrogate(as.matrix(X),
-                                                       as.numeric(y)),
+                                                       matrix(as.numeric(y))),
       predict = function(gp, x) {
         p <- PESTO::predict_gp_surrogate(gp, as.matrix(x))
         list(mean = as.numeric(p$mean),
@@ -227,12 +227,13 @@ apsim_emulator <- S7::new_class(
 #' mapping the `parm_paths` parameters to a single scalar output, and returns it
 #' with leave-one-out diagnostics. The default `exact` backend needs no extra
 #' package; `pesto` uses PESTO's surrogate when installed. Predict at new
-#' parameters with [predict()].
+#' parameters with [predict()]: columns of `newdata` with names are paired with
+#' `parm_paths` by name, and columns without names by position.
 #'
 #' @param sim An `apsim_sim` object or a path to an `.apsimx` file.
 #' @param parm_paths Character vector of APSIM node paths (the emulator inputs).
-#' @param lower,upper Numeric box bounds aligned to `parm_paths` (recycled from
-#'   length one).
+#' @param lower,upper Numeric bounds: one value for all parameters, one per
+#'   parameter in the order of `parm_paths`, or a vector named by `parm_paths`.
 #' @param output A `function(report) -> named numeric` or report column name(s)
 #'   identifying the output (see [apsim_forward_model()]).
 #' @param target Character naming the output column to emulate when `output`
@@ -255,7 +256,7 @@ apsim_emulator <- S7::new_class(
 #' emulator has seen nothing there.
 #'
 #' @returns An `apsim_emulator`, or an [apsim_abstention()] when the simulator
-#'   (or, for `backend = "pesto"`, PESTO) is unavailable.
+#'   (or, for `backend = "pesto"`, PESTO 0.13.0 or later) is unavailable.
 #'
 #' @examplesIf apsimR::apsim_available()
 #' # Fitting an emulator runs the simulator at every design point, so the example
@@ -279,10 +280,10 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   max_fail_frac <- .apsim_fail_limit(max_fail_frac)
   backend <- match.arg(backend)
   parm_paths <- as.character(parm_paths)
-  if (backend == "pesto" && !requireNamespace("PESTO", quietly = TRUE)) {
+  if (backend == "pesto" && !is.null(problem <- .apsim_pesto_problem())) {
     return(apsim_abstention(
       "feature_unsupported",
-      "the `pesto` backend needs the PESTO package; install it or use backend = 'exact'",
+      paste0("the `pesto` backend ", problem, "; install it or use backend = 'exact'"),
       scope = "apsim_emulate"))
   }
 
@@ -296,7 +297,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
   if (is_apsim_abstention(obs)) {
     return(obs)
   }
-  col <- target %||% colnames(obs)[[1L]]
+  col <- .apsim_target_col(obs, target)
   y <- obs[, col]
   keep <- is.finite(y)
   if (sum(keep) < 3L) {
@@ -323,7 +324,7 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
 
   apsim_emulator(
     backend = backend, parm_paths = parm_paths,
-    target = col, X = x, y = as.numeric(y), gp = gp, loo = loo,
+    target = if (is.character(col)) col else "output", X = x, y = as.numeric(y), gp = gp, loo = loo,
     failed = failed, apsim_version = apsim_version(),
     emitter_version = as.character(utils::packageVersion("apsimR")))
 }
@@ -331,13 +332,15 @@ apsim_emulate <- function(sim, parm_paths, lower, upper, output, target = NULL,
 # Predict from an APSIM emulator. Registered on the `stats::predict` generic for
 # the S7 class (S7 uses a namespaced S3 class, so the method is registered through
 # `S7::method()` -- as for `print` -- and wired at load by `S7::methods_register()`
-# in `.onLoad`). `newdata` is a matrix / data.frame of query parameters with
-# columns aligned to the emulator's `parm_paths`; the result is a `data.frame` with
-# `mean` and `sd`, one row per query point.
+# in `.onLoad`). `newdata` is a matrix / data.frame of query parameters. Its
+# columns are paired with the emulator's `parm_paths` by name if they have names. The
+# result is a `data.frame` with `mean` and `sd`, one row per query point.
 #' @importFrom stats predict
 S7::method(predict, apsim_emulator) <- function(object, newdata, ...) {
   impl <- .apsim_emulator_backend(object@backend)
-  x <- .apsim_as_theta(newdata, object@parm_paths)
+  x <- .apsim_as_theta(newdata, object@parm_paths, "newdata")
+  x[] <- .apsim_numbers(c(x), "newdata")
+  storage.mode(x) <- "double"
   p <- impl$predict(object@gp, x)
   data.frame(mean = p$mean, sd = p$sd)
 }

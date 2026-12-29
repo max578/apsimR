@@ -26,8 +26,8 @@ apsim_sensitivity(
 
 \item{parm_paths}{Character vector of APSIM node paths (the factors).}
 
-\item{lower, upper}{Numeric box bounds aligned to \code{parm_paths} (recycled from
-length one).}
+\item{lower, upper}{Numeric bounds: one value for all parameters, one per
+parameter in the order of \code{parm_paths}, or a vector named by \code{parm_paths}.}
 
 \item{output}{A \verb{function(report) -> named numeric} or report column name(s)
 identifying the output (see \code{\link[=apsim_forward_model]{apsim_forward_model()}}).}
@@ -56,7 +56,8 @@ with more, the function abstains.}
 }
 \value{
 An \code{apsim_manifest} with \code{inferential_target = "sensitivity"} whose
-\code{params} holds one row per factor with the requested indices, or an
+\code{params} holds one row per factor with the requested indices (the Sobol
+indices are \code{NA}, with a warning, when the output is the same in every run), or an
 \code{\link[=apsim_abstention]{apsim_abstention()}} when the simulator is unavailable.
 }
 \description{
